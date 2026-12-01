@@ -1,0 +1,89 @@
+# secrets and personal data
+private/
+.env*
+.dev.vars
+*.csv
+.wrangler/
+
+# build output and local scratch
+node_modules/
+dist/
+export/
+backup/
+__pycache__/
+.gpu.lock
+.DS_Store
+
+# large research folders. Only the inputs of the build scripts are kept.
+# Source photos and video (attempts/pitch) stay local.
+attempts/*
+!attempts/terrain-imagery/
+attempts/terrain-imagery/*
+!attempts/terrain-imagery/out/
+!attempts/buildings/
+attempts/buildings/*
+!attempts/buildings/out/
+attempts/buildings/out/*
+!attempts/buildings/out/buildings.geojson
+!attempts/landmarks/
+attempts/landmarks/*
+!attempts/landmarks/out/
+data/*
+!data/raw/
+data/raw/*
+!data/raw/osm/
+data/raw/osm/*
+!data/raw/osm/osm.json
+
+# third-party footage and what was made from it: never share
+public/recon/
+public/photos/
+
+# third-party pictures: local only
+docs/references/*.webp
+
+# in attempts/*/out, only the files the build scripts read
+attempts/terrain-imagery/out/*
+!attempts/terrain-imagery/out/ortho_core.jpg
+!attempts/terrain-imagery/out/ortho_core.json
+!attempts/terrain-imagery/out/mask_bare_sand_wide.png
+!attempts/terrain-imagery/out/mask_bare_sand_wide.json
+!attempts/terrain-imagery/out/watermask_wide_5m.png
+!attempts/terrain-imagery/out/watermask_wide_5m.json
+!attempts/terrain-imagery/out/dem_wide.f32
+!attempts/terrain-imagery/out/dem_wide.json
+attempts/landmarks/out/style_guide.md
+attempts/landmarks/out/landmarks.meta.json
+
+# satellite pictures in public/data that the site does not load
+public/data/ortho_*.jpg
+
+# internal notes and local tool settings
+docs/
+src/design/
+.claude/
+
+# unpublished drafts: the app builds and runs without them
+src/landmarks/drafts/
+src/looks/drafts/
+
+# unpublished sub pages, their map scripts and maps
+src/pages/
+travel.html
+area.html
+guide.html
+scripts/make_travel_map.mjs
+scripts/make_area_map.mjs
+public/media/travel-map*.svg
+public/media/area-map*.svg
+
+# local development and review scripts
+scripts/collect_recon.py
+scripts/download_drone.sh
+scripts/debug_coast.py
+scripts/debug_render.py
+scripts/osm_stats.py
+scripts/design_check.py
+scripts/value_study.py
+scripts/landmark_shot.py
+scripts/look_shot.py

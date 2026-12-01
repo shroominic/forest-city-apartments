@@ -1,0 +1,144 @@
+{
+  "file": "dem_wide.png",
+  "bbox": {
+    "west": 103.54,
+    "south": 1.3,
+    "east": 103.665,
+    "north": 1.395
+  },
+  "bbox_order_note": "raster is north-up: row 0 = north edge, col 0 = west edge; pixel edges cover the bbox exactly",
+  "crs": "EPSG:4326 plain lat/lon grid (equirectangular)",
+  "width": 1375,
+  "height": 1045,
+  "pixel_size_deg": [
+    9.09090909090909e-05,
+    9.090909090909089e-05
+  ],
+  "pixel_size_m": [
+    10.117,
+    10.052
+  ],
+  "local_frame": {
+    "ORIGIN_LAT": 1.336,
+    "ORIGIN_LON": 103.593,
+    "M_PER_DEG_LAT": 110574.0,
+    "M_PER_DEG_LON": 111289.7,
+    "extent_east_m": [
+      -5898.35,
+      8012.86
+    ],
+    "extent_north_m": [
+      -3980.66,
+      6523.87
+    ]
+  },
+  "units": "metres above mean sea level",
+  "min": -13.255552291870117,
+  "max": 97.43064880371094,
+  "source": "Copernicus DEM GLO-30 (2011-2015) + Meta/WRI canopy height + OSM building footprints + ETOPO 2022 15s + Sentinel-2 water mask",
+  "date": "DEM epoch 2011-2015; shoreline 2026-08..2026-10",
+  "encoding_png": "16-bit grayscale; metres = value * scale + offset",
+  "scale": 0.01,
+  "offset": -100.0,
+  "encoding_f32": "dem_wide.f32: raw little-endian Float32, row-major, 1375 x 1045, row 0 = north, metres",
+  "vertical_datum": "approx. mean sea level (GLO-30 heights are EGM2008 orthometric); sea level = 0",
+  "sea_floor_negative": true,
+  "resolution_note": "10 m grid (2x2 mean of the 5 m working grid); land detail is 30 m native, shoreline 10 m",
+  "canopy_factor": 0.3,
+  "assumed_reclaimed_platform_level_m": 3.0,
+  "provenance_map": "dem_provenance_wide_5m.png",
+  "validation": {
+    "canopy_factor_scan_vs_fabdem": [
+      {
+        "k": 0.0,
+        "bias": 3.383204460144043,
+        "rmse": 4.601841449737549,
+        "mae": 3.5910511016845703
+      },
+      {
+        "k": 0.2,
+        "bias": 1.5732823610305786,
+        "rmse": 3.6201767921447754,
+        "mae": 2.8692290782928467
+      },
+      {
+        "k": 0.3,
+        "bias": 0.6683212518692017,
+        "rmse": 3.4778876304626465,
+        "mae": 2.8351542949676514
+      },
+      {
+        "k": 0.4,
+        "bias": -0.23663975298404694,
+        "rmse": 3.6197829246520996,
+        "mae": 2.9768059253692627
+      },
+      {
+        "k": 0.5,
+        "bias": -1.1416007280349731,
+        "rmse": 4.015851020812988,
+        "mae": 3.28125262260437
+      },
+      {
+        "k": 0.6,
+        "bias": -2.0465619564056396,
+        "rmse": 4.600912094116211,
+        "mae": 3.7250776290893555
+      },
+      {
+        "k": 0.7,
+        "bias": -2.9515225887298584,
+        "rmse": 5.312891960144043,
+        "mae": 4.275333881378174
+      },
+      {
+        "k": 0.8,
+        "bias": -3.8564839363098145,
+        "rmse": 6.107565879821777,
+        "mae": 4.903462886810303
+      },
+      {
+        "k": 1.0,
+        "bias": -5.66640567779541,
+        "rmse": 7.842495918273926,
+        "mae": 6.322632789611816
+      }
+    ],
+    "osm_building_polygons": 5050,
+    "building_flattened_fraction_of_land": 0.1933200014535204,
+    "final_minus_fabdem_v1-2_on_land": {
+      "bias": 1.5039722919464111,
+      "rmse": 3.406320333480835,
+      "p5": -3.0061240196228027,
+      "p95": 7.196762561798096
+    },
+    "glo30_minus_fabdem_on_land": {
+      "bias": 2.686427354812622,
+      "rmse": 4.014593601226807
+    },
+    "glo30_minus_terrarium_z13_on_land": {
+      "bias": -1.5868139266967773,
+      "rmse": 4.715048789978027
+    },
+    "glo30_minus_alos_aw3d30_on_land": {
+      "bias": -1.5582677125930786,
+      "rmse": 4.565891742706299
+    },
+    "glo30_minus_nasadem_on_land": {
+      "bias": 0.43178486824035645,
+      "rmse": 4.44124698638916
+    },
+    "sea_depth_m": {
+      "min": -13.26176643371582,
+      "median": -5.753300666809082,
+      "p5": -8.210538864135742
+    },
+    "etopo_sea_cells_min_m": -15.324254035949707,
+    "new_land_fraction_of_land": 0.076934418231435
+  },
+  "honest_note": "Native land data is 30 m and older than the Forest City reclamation: the island surface is a synthetic platform. Sea floor is a model (15 arc-sec bathymetry + distance from shore), not a survey.",
+  "files": [
+    "dem_wide.png",
+    "dem_wide.f32"
+  ]
+}

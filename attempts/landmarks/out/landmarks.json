@@ -1,0 +1,1320 @@
+[
+ {
+  "id": "carnelian_tower",
+  "name": "Carnelian Tower (Carnelian Tower 1 / Menara Delima Satu)",
+  "name_local": {
+   "ms": "Menara Delima Satu",
+   "zh": "海之韵国际商务旗舰综合体 (Carnelian Tower 1, label on the 2023 sales-gallery map)"
+  },
+  "type": "landmark mixed-use tower (Grade-A office + serviced apartments) on retail podium",
+  "lat": 1.333859,
+  "lon": 103.590137,
+  "height_m": 180,
+  "floors": 45,
+  "year": 2020,
+  "status": "completed; partly occupied (primary office tower of the Special Financial Zone, per The Edge 2026)",
+  "height_note": "Developer figure quoted by EdgeProp.my (Apr 2019): \"a 180m building\". CTBUH Skyscraper Center lists 198 m but marks it as an ESTIMATE derived from 45 floors, so the developer figure is chosen. Floors: 45 (developer statements 2018/2019 and CTBUH); The Edge (Sep 2026) calls it a \"42-storey primary office tower\" - alternative value 42.",
+  "year_note": "CTBUH lists completion 2016, which is wrong: Commons photos dated 2019-06-02 show the tower still wrapped in green scaffold net with tower cranes; a 2020-05-31 photo shows the glazing finished. Developer said \"by end-2019\" / \"open in 2020\".",
+  "alt_values": {
+   "height_m_ctbuh_estimate": 198,
+   "floors_edge_2026": 42,
+   "year_ctbuh": 2016
+  },
+  "facade": {
+   "base_color_hex": "#C8CCD1",
+   "glass_color_hex": "#34495F",
+   "style_notes": "Tallest object on the island; stands alone at the south beach next to the sales gallery. Curved, tapering \"sail\" plan with rounded corners; wider in the lower two-thirds, then a cantilevered sky-terrace notch at about 2/3 height above which the tower is narrower. Dark blue-grey curtain wall with a thin light-grey horizontal band (slab edge / balcony lip) at every floor - reads as ~45 fine horizontal stripes. Planters on some balcony bands. Base: 3-4 level white ribbon-window podium (retail mall) with planted roof terraces.",
+   "has_vertical_greenery": true,
+   "roof": "Flat top with recessed dark mechanical penthouse (about 2 levels), no spire."
+  },
+  "footprint_hint": "OSM way 885099833 = tower (about 3,080 m2, curved lens/boomerang about 85 x 40 m); OSM way 885099830 = podium (about 17,500 m2). Use the OSM footprints; taper the tower about 10-15 % towards the top.",
+  "confidence": "high",
+  "sources": [
+   "https://www.edgeprop.my/content/1515973/first-ibs-built-homes-forest-city-completed",
+   "https://commons.wikimedia.org/wiki/File:Forest_City,_Johor_(231031)_10.jpg",
+   "https://www.skyscrapercenter.com/building/carnelian-tower-1/44329",
+   "https://edgeprop.sg/property-news/forest-city-hand-over-more-20000-residential-units-year-unveils-new-golf-course",
+   "https://theedgemalaysia.com/node/819942",
+   "https://www.openstreetmap.org/ (data/raw/osm/osm.json, ODbL)",
+   "https://commons.wikimedia.org/wiki/File:201906_Carnelian_Tower,_Forest_City,_Johor,_in_construction.jpg",
+   "https://commons.wikimedia.org/wiki/File:Forest_City_(cropped).jpg",
+   "https://commons.wikimedia.org/wiki/File:Forest_City_(220308)_05.jpg"
+  ],
+  "local_xyz_m": {
+   "x_east": -318.6,
+   "z_minus_north": 236.7
+  }
+ },
+ {
+  "id": "phoenix_marina_hotel",
+  "name": "Forest City Marina Hotel (Forest City Phoenix International Marina Hotel)",
+  "name_local": {
+   "zh": "森林城市大酒店 / 森林城市凤凰国际码头酒店",
+   "ms": null
+  },
+  "type": "hotel (5-star resort hotel, yacht clubhouse, convention centre)",
+  "lat": 1.335807,
+  "lon": 103.594389,
+  "height_m": null,
+  "floors": null,
+  "estimate": {
+   "floors": 10,
+   "height_m": 42,
+   "method": "floor count on Commons photos (about 8 guest floors over a 2-level lobby/podium) x 3.6 m + roof canopy; not from a published figure"
+  },
+  "year": 2016,
+  "status": "operating as Forest City Marina Hotel",
+  "rooms": {
+   "developer_2018": 283,
+   "developer_2023": 286,
+   "osm": 280
+  },
+  "serviced_apartments": 132,
+  "gfa_sqft": 830000,
+  "year_note": "Forest City grand opening was 6 March 2016 (Wikipedia); hotel was trading by 2017 (PropertyGuru). Exact hotel opening date not found - treat 2016 as medium confidence.",
+  "facade": {
+   "base_color_hex": "#E8ECEC",
+   "glass_color_hex": "#3F5F8A",
+   "style_notes": "Long crescent-shaped block concave towards the beach/garden. Every floor has a deep white curved balcony slab with a dense fringe of hanging plants - the strongest \"vertical forest\" building on the island. White aluminium-panel service cores with blue glass strips; warm timber-colour horizontal louvres (#A0683A) on end bays and on the low circular function hall. Lobby is a tall glass hall under a swooping white roof.",
+   "has_vertical_greenery": true,
+   "roof": "White swooping aluminium canopy (\"wave\" visor) that curls over the top floors; planted roof terraces; rooftop sky bar."
+  },
+  "footprint_hint": "OSM way 1479241635 (about 11,500 m2, crescent about 230 m long). Beach garden with palms, pool and thatched umbrellas on the south-east side; floating marina pontoons about 220 m to the east.",
+  "confidence": "medium",
+  "sources": [
+   "https://web.archive.org/web/20181118172100/http://www.forestcitycgpv.com:80/our_recreations/forest-city-phoenix-hotel/",
+   "https://web.archive.org/web/20231130015446/https://forestcitycgpv.com/tourism/forest-city-hotel",
+   "https://www.propertyguru.com.my/property-news/2017/5/151634/forest-city-welcomes-residents-from-all-over-the-world",
+   "https://www.openstreetmap.org/ (data/raw/osm/osm.json, ODbL)",
+   "https://commons.wikimedia.org/wiki/File:Forest_City_Phoenix_International_Marina_Hotel.jpg",
+   "https://theedgemalaysia.com/node/819942",
+   "https://en.wikipedia.org/wiki/Forest_City,_Johor"
+  ],
+  "local_xyz_m": {
+   "x_east": 154.6,
+   "z_minus_north": 21.3
+  }
+ },
+ {
+  "id": "kylin_apartments",
+  "name": "Kylin Apartments (serviced apartments at the Marina Hotel)",
+  "name_local": null,
+  "type": "serviced-apartment tower",
+  "lat": 1.33638,
+  "lon": 103.593993,
+  "height_m": null,
+  "floors": null,
+  "estimate": {
+   "floors": 30,
+   "height_m": 95,
+   "method": "visual comparison with neighbouring Cerulean Bay towers in Commons photos; low reliability"
+  },
+  "year": 2016,
+  "status": "completed",
+  "units": 132,
+  "facade": {
+   "base_color_hex": "#E4E2DA",
+   "glass_color_hex": "#6F8C99",
+   "style_notes": "Slim point tower immediately north-west of the hotel crescent; same off-white balcony-band language as the residential stock.",
+   "has_vertical_greenery": true,
+   "roof": "Stepped crown: 2-3 setback levels with dark brown-grey cladding (#6B5A4F) around lift/water-tank core; flat roof."
+  },
+  "footprint_hint": "OSM way 1479235792 (about 760 m2).",
+  "confidence": "low",
+  "sources": [
+   "https://www.propertyguru.com.my/property-news/2017/5/151634/forest-city-welcomes-residents-from-all-over-the-world",
+   "https://web.archive.org/web/20181118172100/http://www.forestcitycgpv.com:80/our_recreations/forest-city-phoenix-hotel/",
+   "https://www.openstreetmap.org/ (data/raw/osm/osm.json, ODbL)"
+  ],
+  "local_xyz_m": {
+   "x_east": 110.5,
+   "z_minus_north": -42.0
+  }
+ },
+ {
+  "id": "sales_gallery",
+  "name": "Forest City Sales Gallery",
+  "name_local": {
+   "zh": "销售中心"
+  },
+  "alias": "Probably the building labelled \"11 Forest City International Clubhouse / 海之贝国际会所\" (white shell-roof building) on the 2023 sales-gallery map - low confidence match",
+  "type": "sales gallery / exhibition hall (holds the large masterplan scale model)",
+  "lat": 1.333667,
+  "lon": 103.591376,
+  "height_m": null,
+  "floors": null,
+  "estimate": {
+   "floors": 2,
+   "height_m": 18,
+   "method": "photo reading; tall single hall with mezzanine"
+  },
+  "year": 2016,
+  "status": "open (sales and visitor centre)",
+  "year_note": "Opened for the 2016 launch (pre-sales Dec 2015, grand opening 6 Mar 2016); exact date not found.",
+  "facade": {
+   "base_color_hex": "#F4F5F2",
+   "glass_color_hex": "#9CC4CF",
+   "style_notes": "Free-form white building: stacked, overlapping white roof \"petals\" with planted edges and hanging vines, full-height glazing below, white tree-shaped columns inside under translucent tensile ceilings. Sits in a tropical garden with a lagoon pond on the north side.",
+   "has_vertical_greenery": true,
+   "roof": "Layered white ribbon roofs with green planted rims; several low domes/skylights."
+  },
+  "footprint_hint": "OSM way 443491655 (about 9,100 m2, organic blob).",
+  "confidence": "medium",
+  "sources": [
+   "https://www.openstreetmap.org/ (data/raw/osm/osm.json, ODbL)",
+   "https://commons.wikimedia.org/wiki/File:201906_Carnelian_Tower,_Forest_City,_Johor,_in_construction_02.jpg",
+   "https://commons.wikimedia.org/wiki/File:Forest_City,_Johor_(231031)_10.jpg",
+   "https://edgeprop.sg/property-news/forest-city-hand-over-more-20000-residential-units-year-unveils-new-golf-course"
+  ],
+  "local_xyz_m": {
+   "x_east": -180.7,
+   "z_minus_north": 258.0
+  }
+ },
+ {
+  "id": "coastal_commercial_street",
+  "name": "Coastal Commercial Street / Fisherman's Wharf (duty-free shopping street)",
+  "name_local": {
+   "zh": "滨海商业区"
+  },
+  "type": "retail mall / open commercial street (duty-free shops, banks, F&B)",
+  "lat": 1.334455,
+  "lon": 103.592859,
+  "height_m": null,
+  "floors": null,
+  "estimate": {
+   "floors": 2,
+   "floors_drum_building": 3,
+   "height_m": 11,
+   "height_m_drum_building": 15,
+   "method": "photo reading: 2 retail levels x about 4.5 m + canopy; the circular drum building at the plaza has 3 tiers"
+  },
+  "year": 2016,
+  "status": "open; partly vacant units",
+  "facade": {
+   "base_color_hex": "#EDEBE6",
+   "glass_color_hex": "#A9C2C8",
+   "style_notes": "Curved two-level open-air retail arcade. Warm timber-slat soffits and canopy (#B5733D) on white branching \"tree\" columns, glass shopfronts, planter boxes with hanging greens along the upper gallery, escalators in the open atrium.",
+   "has_vertical_greenery": true,
+   "roof": "Flat/low curved canopy roof, timber underside, partly glazed."
+  },
+  "footprint_hint": "OSM way 549537040 (about 9,350 m2, curved strip). OSM landuse=commercial way 1527394871 is the wider commercial block.",
+  "confidence": "medium",
+  "sources": [
+   "https://www.openstreetmap.org/ (data/raw/osm/osm.json, ODbL)",
+   "https://commons.wikimedia.org/wiki/File:201906_Commercial_street_of_Forest_City,_Johor_02.jpg",
+   "https://theedgemalaysia.com/node/819942"
+  ],
+  "local_xyz_m": {
+   "x_east": -15.7,
+   "z_minus_north": 170.8
+  }
+ },
+ {
+  "id": "transport_hub",
+  "name": "Forest City Transportation Hub",
+  "name_local": {
+   "zh": "森林城市交通中心",
+   "ms": "Hab Pengangkutan Forest City"
+  },
+  "type": "bus / coach interchange and visitor car park",
+  "lat": 1.334764,
+  "lon": 103.591087,
+  "height_m": null,
+  "floors": null,
+  "estimate": {
+   "floors": 1,
+   "height_m": 8,
+   "method": "assumption: canopy structures"
+  },
+  "status": "operating (Causeway Link FC1 to KSAB CIQ, FC2, weekend KL coaches)",
+  "facade": {
+   "base_color_hex": "#F0F0EE",
+   "glass_color_hex": "#A9C2C8",
+   "style_notes": "Two canopy buildings in OSM (about 1,270 and 900 m2) on a paved forecourt between the sales gallery and the commercial street.",
+   "has_vertical_greenery": false,
+   "roof": "Light canopy roofs."
+  },
+  "footprint_hint": "OSM landuse way 550216044 (about 1.6 ha) with building ways 443491653 and 443491654.",
+  "confidence": "medium",
+  "sources": [
+   "https://www.openstreetmap.org/ (data/raw/osm/osm.json, ODbL)",
+   "https://en.wikipedia.org/wiki/Forest_City,_Johor"
+  ],
+  "year": null,
+  "local_xyz_m": {
+   "x_east": -212.9,
+   "z_minus_north": 136.7
+  }
+ },
+ {
+  "id": "water_park",
+  "name": "Forest City Water Park",
+  "name_local": {
+   "zh": "森林城市水乐园"
+  },
+  "type": "water park (pools, slides) on the south beach",
+  "lat": 1.333214,
+  "lon": 103.591889,
+  "height_m": null,
+  "floors": 0,
+  "estimate": {
+   "height_m": 8,
+   "method": "slide structures, assumption"
+  },
+  "year": 2019,
+  "status": "open",
+  "area_m2": 2000,
+  "year_note": "Wikidata inception 2019-11-13; area 2,000 m2.",
+  "facade": {
+   "base_color_hex": "#F2EFE6",
+   "glass_color_hex": "#35B6D9",
+   "style_notes": "Free-form turquoise pools, timber decks, white 3D \"FOREST CITY WATER PARK\" letter sign, dense palms.",
+   "has_vertical_greenery": false,
+   "roof": null
+  },
+  "footprint_hint": "OSM way 1041681086 (about 8,150 m2 including decks).",
+  "confidence": "high",
+  "sources": [
+   "https://www.wikidata.org/wiki/Q96619072",
+   "https://www.openstreetmap.org/ (data/raw/osm/osm.json, ODbL)",
+   "https://commons.wikimedia.org/wiki/File:Forest_City_Water_Park_(231031)_01.jpg"
+  ],
+  "local_xyz_m": {
+   "x_east": -123.6,
+   "z_minus_north": 308.1
+  }
+ },
+ {
+  "id": "intl_school",
+  "name": "Forest City International School (formerly Shattuck-St. Mary's Forest City International School)",
+  "name_local": {
+   "zh": "嘉德圣玛丽森林城市国际学校"
+  },
+  "type": "international school campus (K-12, boarding)",
+  "lat": 1.340967,
+  "lon": 103.5862,
+  "height_m": null,
+  "floors": null,
+  "estimate": {
+   "floors": 4,
+   "height_m": 18,
+   "method": "assumption from campus typology; no photo checked"
+  },
+  "year": 2018,
+  "status": "operating (rebranded 2024)",
+  "facade": {
+   "base_color_hex": "#E9E6DE",
+   "glass_color_hex": "#7E9AA6",
+   "style_notes": "Large linked teaching block (17,700 m2 footprint) plus dormitory/sports buildings; soccer pitch with running track, 5 basketball courts, 4 volleyball courts, pool.",
+   "has_vertical_greenery": false,
+   "roof": "Flat roofs."
+  },
+  "footprint_hint": "OSM campus way 550216040 (6.1 ha); buildings 549537017 (17,670 m2), 549537016 (3,300 m2), 1044334448 (1,330 m2). Zone centroid 1.340809, 103.587443.",
+  "confidence": "medium",
+  "sources": [
+   "https://www.openstreetmap.org/ (data/raw/osm/osm.json, ODbL)",
+   "https://en.wikipedia.org/wiki/Forest_City,_Johor",
+   "https://www.starproperty.my/news/creating-a-model-city-in-the-south/107929"
+  ],
+  "local_xyz_m": {
+   "x_east": -756.8,
+   "z_minus_north": -549.2
+  }
+ },
+ {
+  "id": "maze_garden",
+  "name": "Forest City Maze (hedge maze) and beach sculpture garden",
+  "name_local": null,
+  "type": "attraction / park",
+  "lat": 1.333948,
+  "lon": 103.588006,
+  "height_m": null,
+  "floors": 0,
+  "estimate": {
+   "height_m": 2,
+   "method": "hedge height"
+  },
+  "status": "open, lightly maintained",
+  "facade": {
+   "base_color_hex": "#4E7A3C",
+   "glass_color_hex": null,
+   "style_notes": "Hedge maze (about 1.2 ha) west of Carnelian Tower, chess-board plaza, \"I love MALAYSIA\" letter sign at 1.332558, 103.588419.",
+   "has_vertical_greenery": false,
+   "roof": null
+  },
+  "footprint_hint": "OSM way 1041671494; about 95 individual hedge ways are mapped.",
+  "confidence": "medium",
+  "sources": [
+   "https://www.openstreetmap.org/ (data/raw/osm/osm.json, ODbL)"
+  ],
+  "year": null,
+  "local_xyz_m": {
+   "x_east": -555.8,
+   "z_minus_north": 226.9
+  }
+ },
+ {
+  "id": "stairway_viewpoint",
+  "name": "\"Staircase to heaven\" photo spot",
+  "name_local": null,
+  "type": "attraction (free-standing stair sculpture on the beach)",
+  "lat": 1.334329,
+  "lon": 103.594296,
+  "height_m": null,
+  "floors": 0,
+  "estimate": {
+   "height_m": 6,
+   "method": "assumption"
+  },
+  "status": "exists (OSM 2023)",
+  "facade": {
+   "base_color_hex": "#FFFFFF",
+   "glass_color_hex": null,
+   "style_notes": "White stair to nowhere on the sand, south of the hotel garden.",
+   "has_vertical_greenery": false,
+   "roof": null
+  },
+  "footprint_hint": "point feature",
+  "confidence": "low",
+  "sources": [
+   "https://www.openstreetmap.org/ (data/raw/osm/osm.json, ODbL)"
+  ],
+  "year": null,
+  "local_xyz_m": {
+   "x_east": 144.2,
+   "z_minus_north": 184.8
+  }
+ },
+ {
+  "id": "marina_pontoons",
+  "name": "Forest City marina / yacht pontoons (proposed ferry terminal site not fixed)",
+  "name_local": null,
+  "type": "marina (floating pontoons)",
+  "lat": 1.33541,
+  "lon": 103.59645,
+  "height_m": 0,
+  "floors": 0,
+  "status": "small floating pontoons exist; a dedicated international ferry terminal (routes to Raffles Marina and Batam) is only PROPOSED as of Sep 2026 and has no built location",
+  "facade": {
+   "base_color_hex": "#BFC3C4",
+   "glass_color_hex": null,
+   "style_notes": "4 floating pier ways in OSM, east of the hotel beach; hotel has a yacht clubhouse.",
+   "has_vertical_greenery": false,
+   "roof": null
+  },
+  "footprint_hint": "OSM ways 1317855980-1317855983 (floating piers, about 70 m long finger).",
+  "confidence": "medium",
+  "sources": [
+   "https://www.openstreetmap.org/ (data/raw/osm/osm.json, ODbL)",
+   "https://theedgemalaysia.com/node/819942",
+   "https://web.archive.org/web/20181118172100/http://www.forestcitycgpv.com:80/our_recreations/forest-city-phoenix-hotel/"
+  ],
+  "year": null,
+  "local_xyz_m": {
+   "x_east": 383.9,
+   "z_minus_north": 65.2
+  }
+ },
+ {
+  "id": "customs_checkpoint",
+  "name": "Royal Malaysian Customs post (duty-free island gate)",
+  "name_local": {
+   "ms": "Jabatan Kastam Diraja Malaysia"
+  },
+  "type": "customs checkpoint on the access road (mainland side)",
+  "lat": 1.347026,
+  "lon": 103.588161,
+  "height_m": null,
+  "floors": 2,
+  "estimate": {
+   "height_m": 8,
+   "method": "2 levels x 4 m"
+  },
+  "status": "operating",
+  "facade": {
+   "base_color_hex": "#E6E6E2",
+   "glass_color_hex": "#8FA7B0",
+   "style_notes": "Small 2-storey office beside Lebuh Forest City, about 160 m north of the island bridge.",
+   "has_vertical_greenery": false,
+   "roof": "flat"
+  },
+  "footprint_hint": "OSM way 1298557924 (about 390 m2).",
+  "confidence": "medium",
+  "sources": [
+   "https://www.openstreetmap.org/ (data/raw/osm/osm.json, ODbL)",
+   "https://en.wikipedia.org/wiki/Forest_City,_Johor"
+  ],
+  "year": null,
+  "local_xyz_m": {
+   "x_east": -538.5,
+   "z_minus_north": -1219.2
+  }
+ },
+ {
+  "id": "island_link_bridge",
+  "name": "Lebuh Forest City island bridge (mainland to Island 1)",
+  "name_local": {
+   "ms": "Lebuh Forest City"
+  },
+  "type": "road bridge, dual carriageway",
+  "lat": 1.34439,
+  "lon": 103.58837,
+  "height_m": null,
+  "floors": 0,
+  "estimate": {
+   "deck_height_m": 6,
+   "method": "assumption for a low tidal-channel crossing; no published figure"
+  },
+  "status": "open",
+  "length_m": 258,
+  "deck_width_m": 35,
+  "lanes": "2 + 2",
+  "facade": {
+   "base_color_hex": "#BDBDB8",
+   "glass_color_hex": null,
+   "style_notes": "Twin concrete girder decks over the mangrove-lined tidal channel between Tanjung Kupang mainland and Island 1 (lat 1.34323 to 1.34556).",
+   "has_vertical_greenery": false,
+   "roof": null
+  },
+  "footprint_hint": "OSM bridge area way 1041681073; carriageway ways 719696592 and 719696594. Lebuh Forest City continues about 4.8 km north-west to the Tanjung Pelepas Highway (junction near 1.3802, 103.5727) with three more short bridges.",
+  "confidence": "medium",
+  "sources": [
+   "https://www.openstreetmap.org/ (data/raw/osm/osm.json, ODbL)"
+  ],
+  "year": null,
+  "local_xyz_m": {
+   "x_east": -515.3,
+   "z_minus_north": -927.7
+  }
+ },
+ {
+  "id": "cerulean_bay",
+  "name": "Cerulean Bay (marketed as Coastal Residence; first completed phase)",
+  "name_local": {
+   "zh": "海蓝湾"
+  },
+  "type": "residential tower cluster (serviced apartments)",
+  "lat": 1.336815,
+  "lon": 103.593018,
+  "height_m": null,
+  "floors": null,
+  "estimate": {
+   "floors_per_tower": [
+    22,
+    22,
+    22,
+    32
+   ],
+   "height_m": [
+    70,
+    70,
+    70,
+    101
+   ],
+   "method": "storeys from a PropertyGuru project review (Blocks A-C 22 storeys, Block D 32 storeys); heights = storeys x 3.1 m + 2 m parapet"
+  },
+  "year": 2018,
+  "status": "completed; low occupancy (many dark units)",
+  "tower_count": 4,
+  "units": 482,
+  "facade": {
+   "base_color_hex": "#E4E2DA",
+   "glass_color_hex": "#6F8C99",
+   "style_notes": "Slab/point apartment tower. Off-white painted concrete, continuous balcony bands on every floor with clear/blue-green glass balustrades and planter troughs (greenery is sparse to moderate in reality, heavy only in marketing). Dark brown-grey vertical accent strips. 1-2 level planted podium/arcade at base.",
+   "has_vertical_greenery": true,
+   "roof": "Stepped crown: 2-3 setback levels with dark brown-grey cladding (#6B5A4F) around lift/water-tank core; flat roof."
+  },
+  "footprint_hint": "OSM zone way 550216043 (2.5 ha); tower ways 549537054, 549537055, 549537058, 549537059 (1,020-1,530 m2 each) in a NW-SE row behind the hotel.",
+  "confidence": "medium",
+  "sources": [
+   "https://www.starproperty.my/news/creating-a-model-city-in-the-south/107929",
+   "https://edgeprop.sg/property-news/forest-city-hand-over-more-20000-residential-units-year-unveils-new-golf-course",
+   "https://www.propertyguru.com.my/new-property-launch/reviews/coastal-residence-forest-city-nusajaya-198091",
+   "https://www.openstreetmap.org/ (data/raw/osm/osm.json, ODbL)"
+  ],
+  "year_note": "Handed over September 2018 (482 units, 4 blocks).",
+  "local_xyz_m": {
+   "x_east": 2.0,
+   "z_minus_north": -90.1
+  }
+ },
+ {
+  "id": "regalia_park",
+  "name": "Regalia Park",
+  "name_local": {
+   "zh": "观澜海"
+  },
+  "type": "residential tower cluster (serviced apartments)",
+  "lat": 1.338612,
+  "lon": 103.5909,
+  "height_m": null,
+  "floors": null,
+  "estimate": {
+   "floors": 30,
+   "height_m": 95,
+   "method": "OSM building:levels=30 (mapper estimate) cross-checked with skyline photo (lower row about 90 m). Angular measurement on the CC0 skyline photo \"Forest City Johor 1.jpg\" (2021, camera 1.3592 N 103.5852 E) scaled against Carnelian Tower = 180 m, and floor-to-floor 3.1 m. Not a published figure."
+  },
+  "year": 2019,
+  "status": "completed; low occupancy (many dark units)",
+  "tower_count": 8,
+  "units": 3304,
+  "facade": {
+   "base_color_hex": "#E4E2DA",
+   "glass_color_hex": "#6F8C99",
+   "style_notes": "Slab/point apartment tower. Off-white painted concrete, continuous balcony bands on every floor with clear/blue-green glass balustrades and planter troughs (greenery is sparse to moderate in reality, heavy only in marketing). Dark brown-grey vertical accent strips. 1-2 level planted podium/arcade at base.",
+   "has_vertical_greenery": true,
+   "roof": "Stepped crown: 2-3 setback levels with dark brown-grey cladding (#6B5A4F) around lift/water-tank core; flat roof."
+  },
+  "footprint_hint": "OSM zone way 1041681092 (5.5 ha); 8 tower ways 936677699-936677709 and 1218029941 (1,070-1,770 m2). Two swimming pools in the podium garden.",
+  "confidence": "medium",
+  "sources": [
+   "https://web.archive.org/web/20190426174620/http://www.forestcitycgpv.com:80/forest-city-handing-over-1st-ibs-residential-project/",
+   "https://www.edgeprop.my/content/1515973/first-ibs-built-homes-forest-city-completed",
+   "https://www.propertygenie.com.my/project/regalia-park-forest-city-by-country-garden-p5UiW6AUxaEyCXaK6R46Hj",
+   "https://www.openstreetmap.org/ (data/raw/osm/osm.json, ODbL)",
+   "https://commons.wikimedia.org/wiki/File:Forest_City_Johor_1.jpg"
+  ],
+  "alt_values": {
+   "units_propertygenie": 3562
+  },
+  "year_note": "Handover from 23 April 2019; first IBS-built project with Starview Bay.",
+  "local_xyz_m": {
+   "x_east": -233.7,
+   "z_minus_north": -288.8
+  }
+ },
+ {
+  "id": "starview_bay",
+  "name": "Starview Bay",
+  "name_local": {
+   "zh": "星海湾"
+  },
+  "type": "residential tower cluster (serviced apartments)",
+  "lat": 1.340946,
+  "lon": 103.594446,
+  "height_m": null,
+  "floors": null,
+  "estimate": {
+   "floors_tall": 40,
+   "floors_low": 30,
+   "height_m_tall": 128,
+   "height_m_low": 92,
+   "method": "OSM tags 13 towers at 40 levels and 3 at 30 (mapper estimates); a listing mentions \"Block B1 - Level 29\". Angular measurement on the CC0 skyline photo \"Forest City Johor 1.jpg\" (2021, camera 1.3592 N 103.5852 E) scaled against Carnelian Tower = 180 m, and floor-to-floor 3.1 m. Not a published figure."
+  },
+  "year": 2019,
+  "status": "completed; low occupancy (many dark units)",
+  "tower_count": 23,
+  "units": 7186,
+  "facade": {
+   "base_color_hex": "#E4E2DA",
+   "glass_color_hex": "#6F8C99",
+   "style_notes": "Slab/point apartment tower. Off-white painted concrete, continuous balcony bands on every floor with clear/blue-green glass balustrades and planter troughs (greenery is sparse to moderate in reality, heavy only in marketing). Dark brown-grey vertical accent strips. 1-2 level planted podium/arcade at base.",
+   "has_vertical_greenery": true,
+   "roof": "Stepped crown: 2-3 setback levels with dark brown-grey cladding (#6B5A4F) around lift/water-tank core; flat roof."
+  },
+  "footprint_hint": "OSM zone way 1041681096 (11.8 ha): a 1 km long double row of towers along the north shore (lat 1.3408-1.3415, lon 103.5903-103.5985). 23 tower ways 936677710-936677732 (830-1,630 m2). North row = slimmer towers (about 860 m2), south row = wider slabs.",
+  "confidence": "medium",
+  "sources": [
+   "https://web.archive.org/web/20190426174620/http://www.forestcitycgpv.com:80/forest-city-handing-over-1st-ibs-residential-project/",
+   "https://www.edgeprop.my/content/1515973/first-ibs-built-homes-forest-city-completed",
+   "https://www.propertyguru.com.my/condo/starview-bay-forest-city-17371",
+   "https://www.openstreetmap.org/ (data/raw/osm/osm.json, ODbL)",
+   "https://commons.wikimedia.org/wiki/File:Forest_City_Johor_1.jpg"
+  ],
+  "commercial_units": 337,
+  "year_note": "Handover from 23 April 2019. Block count 23 is confirmed twice: PropertyGuru text and 23 OSM footprints.",
+  "local_xyz_m": {
+   "x_east": 160.9,
+   "z_minus_north": -546.9
+  }
+ },
+ {
+  "id": "nigella_park",
+  "name": "Nigella Park",
+  "name_local": {
+   "zh": "海云廷"
+  },
+  "type": "residential tower cluster (serviced apartments)",
+  "lat": 1.340329,
+  "lon": 103.598778,
+  "height_m": null,
+  "floors": null,
+  "estimate": {
+   "floors": 40,
+   "height_m": 128,
+   "method": "OSM building:levels=40 (mapper estimate); 2019 aerial shows two towers of this height class under construction at this beach-side spot. Angular measurement on the CC0 skyline photo \"Forest City Johor 1.jpg\" (2021, camera 1.3592 N 103.5852 E) scaled against Carnelian Tower = 180 m, and floor-to-floor 3.1 m. Not a published figure."
+  },
+  "year": null,
+  "status": "completed; low occupancy (many dark units)",
+  "tower_count": 2,
+  "units": null,
+  "facade": {
+   "base_color_hex": "#E4E2DA",
+   "glass_color_hex": "#6F8C99",
+   "style_notes": "Slab/point apartment tower. Off-white painted concrete, continuous balcony bands on every floor with clear/blue-green glass balustrades and planter troughs (greenery is sparse to moderate in reality, heavy only in marketing). Dark brown-grey vertical accent strips. 1-2 level planted podium/arcade at base.",
+   "has_vertical_greenery": true,
+   "roof": "Stepped crown: 2-3 setback levels with dark brown-grey cladding (#6B5A4F) around lift/water-tank core; flat roof."
+  },
+  "footprint_hint": "OSM zone way 1041681098 (1.1 ha); tower ways 936677716 (1,040 m2) and 936677717 (730 m2) at the east end of Starview Bay, right on the east beach.",
+  "confidence": "low",
+  "sources": [
+   "https://www.openstreetmap.org/ (data/raw/osm/osm.json, ODbL)",
+   "https://commons.wikimedia.org/wiki/File:201905_Forest_City,_Johor_in_development.jpg"
+  ],
+  "estimate_year": 2020,
+  "year_note": "Structure topped out about mid-2019 (Commons aerial dated 2019-05-31 shows cranes and climbing formwork).",
+  "local_xyz_m": {
+   "x_east": 643.0,
+   "z_minus_north": -478.7
+  }
+ },
+ {
+  "id": "ataraxia_park_1",
+  "name": "Ataraxia Park 1",
+  "name_local": null,
+  "type": "residential tower cluster (serviced apartments)",
+  "lat": 1.339293,
+  "lon": 103.580681,
+  "height_m": null,
+  "floors": null,
+  "estimate": {
+   "floors": 40,
+   "height_m": 128,
+   "method": "myBina construction record for Forest City Plot 32: \"9 blocks serviced apartments 40 storey 4,033 units\" (matches the 9 OSM footprints of Ataraxia Park 4; other three zones assumed the same type). OSM tags these towers building:levels=30 (mapper estimate) - alternative value. Height = 40 x 3.1 m + 4 m crown."
+  },
+  "year": null,
+  "status": "completed; low occupancy (many dark units)",
+  "tower_count": 7,
+  "units": null,
+  "facade": {
+   "base_color_hex": "#E4E2DA",
+   "glass_color_hex": "#6F8C99",
+   "style_notes": "Slab/point apartment tower. Off-white painted concrete, continuous balcony bands on every floor with clear/blue-green glass balustrades and planter troughs (greenery is sparse to moderate in reality, heavy only in marketing). Dark brown-grey vertical accent strips. 1-2 level planted podium/arcade at base.",
+   "has_vertical_greenery": true,
+   "roof": "Stepped crown: 2-3 setback levels with dark brown-grey cladding (#6B5A4F) around lift/water-tank core; flat roof."
+  },
+  "footprint_hint": "OSM zone way 1279815359 (6.2 ha); tower ways 936677682-936677687 and 936677690. Large slab towers (1,340-1,810 m2 footprints) in curved rows on the WEST lobe of the island.",
+  "confidence": "low",
+  "sources": [
+   "https://www.mybina.com.my/project/57097-forest-city-tanjung-kupang-serviced-apartments-plot-32",
+   "https://www.openstreetmap.org/ (data/raw/osm/osm.json, ODbL)",
+   "https://commons.wikimedia.org/wiki/File:Forest_City_Johor_1.jpg"
+  ],
+  "alt_values": {
+   "floors_osm": 30
+  },
+  "estimate_year": 2020,
+  "year_note": "Plot 32 construction started Sep 2017; structure still in progress at the Oct 2020 record check. Completion year not published - estimate 2020-2021.",
+  "local_xyz_m": {
+   "x_east": -1371.0,
+   "z_minus_north": -364.1
+  }
+ },
+ {
+  "id": "ataraxia_park_2",
+  "name": "Ataraxia Park 2",
+  "name_local": null,
+  "type": "residential tower cluster (serviced apartments)",
+  "lat": 1.338106,
+  "lon": 103.580421,
+  "height_m": null,
+  "floors": null,
+  "estimate": {
+   "floors": 40,
+   "height_m": 128,
+   "method": "myBina construction record for Forest City Plot 32: \"9 blocks serviced apartments 40 storey 4,033 units\" (matches the 9 OSM footprints of Ataraxia Park 4; other three zones assumed the same type). OSM tags these towers building:levels=30 (mapper estimate) - alternative value. Height = 40 x 3.1 m + 4 m crown."
+  },
+  "year": null,
+  "status": "completed; low occupancy (many dark units)",
+  "tower_count": 6,
+  "units": null,
+  "facade": {
+   "base_color_hex": "#E4E2DA",
+   "glass_color_hex": "#6F8C99",
+   "style_notes": "Slab/point apartment tower. Off-white painted concrete, continuous balcony bands on every floor with clear/blue-green glass balustrades and planter troughs (greenery is sparse to moderate in reality, heavy only in marketing). Dark brown-grey vertical accent strips. 1-2 level planted podium/arcade at base.",
+   "has_vertical_greenery": true,
+   "roof": "Stepped crown: 2-3 setback levels with dark brown-grey cladding (#6B5A4F) around lift/water-tank core; flat roof."
+  },
+  "footprint_hint": "OSM zone way 1279815356 (5.7 ha); tower ways 936677674-936677677, 936677681, 936677695. Large slab towers (1,340-1,810 m2 footprints) in curved rows on the WEST lobe of the island.",
+  "confidence": "low",
+  "sources": [
+   "https://www.mybina.com.my/project/57097-forest-city-tanjung-kupang-serviced-apartments-plot-32",
+   "https://www.openstreetmap.org/ (data/raw/osm/osm.json, ODbL)",
+   "https://commons.wikimedia.org/wiki/File:Forest_City_Johor_1.jpg"
+  ],
+  "alt_values": {
+   "floors_osm": 30
+  },
+  "estimate_year": 2020,
+  "year_note": "Plot 32 construction started Sep 2017; structure still in progress at the Oct 2020 record check. Completion year not published - estimate 2020-2021.",
+  "local_xyz_m": {
+   "x_east": -1399.9,
+   "z_minus_north": -232.9
+  }
+ },
+ {
+  "id": "ataraxia_park_3",
+  "name": "Ataraxia Park 3",
+  "name_local": null,
+  "type": "residential tower cluster (serviced apartments)",
+  "lat": 1.336662,
+  "lon": 103.583513,
+  "height_m": null,
+  "floors": null,
+  "estimate": {
+   "floors": 40,
+   "height_m": 128,
+   "method": "myBina construction record for Forest City Plot 32: \"9 blocks serviced apartments 40 storey 4,033 units\" (matches the 9 OSM footprints of Ataraxia Park 4; other three zones assumed the same type). OSM tags these towers building:levels=30 (mapper estimate) - alternative value. Height = 40 x 3.1 m + 4 m crown."
+  },
+  "year": null,
+  "status": "completed; low occupancy (many dark units)",
+  "tower_count": 5,
+  "units": null,
+  "facade": {
+   "base_color_hex": "#E4E2DA",
+   "glass_color_hex": "#6F8C99",
+   "style_notes": "Slab/point apartment tower. Off-white painted concrete, continuous balcony bands on every floor with clear/blue-green glass balustrades and planter troughs (greenery is sparse to moderate in reality, heavy only in marketing). Dark brown-grey vertical accent strips. 1-2 level planted podium/arcade at base.",
+   "has_vertical_greenery": true,
+   "roof": "Stepped crown: 2-3 setback levels with dark brown-grey cladding (#6B5A4F) around lift/water-tank core; flat roof."
+  },
+  "footprint_hint": "OSM zone way 1279815358 (4.3 ha); tower ways 936677688, 936677689, 936677691, 936677704, 936677705. Large slab towers (1,340-1,810 m2 footprints) in curved rows on the WEST lobe of the island.",
+  "confidence": "low",
+  "sources": [
+   "https://www.mybina.com.my/project/57097-forest-city-tanjung-kupang-serviced-apartments-plot-32",
+   "https://www.openstreetmap.org/ (data/raw/osm/osm.json, ODbL)",
+   "https://commons.wikimedia.org/wiki/File:Forest_City_Johor_1.jpg"
+  ],
+  "alt_values": {
+   "floors_osm": 30
+  },
+  "estimate_year": 2020,
+  "year_note": "Plot 32 construction started Sep 2017; structure still in progress at the Oct 2020 record check. Completion year not published - estimate 2020-2021.",
+  "local_xyz_m": {
+   "x_east": -1055.8,
+   "z_minus_north": -73.2
+  }
+ },
+ {
+  "id": "ataraxia_park_4",
+  "name": "Ataraxia Park 4",
+  "name_local": null,
+  "type": "residential tower cluster (serviced apartments)",
+  "lat": 1.335093,
+  "lon": 103.583015,
+  "height_m": null,
+  "floors": 40,
+  "estimate": {
+   "floors": 40,
+   "height_m": 128,
+   "method": "myBina construction record for Forest City Plot 32: \"9 blocks serviced apartments 40 storey 4,033 units\" (matches the 9 OSM footprints of Ataraxia Park 4; other three zones assumed the same type). OSM tags these towers building:levels=30 (mapper estimate) - alternative value. Height = 40 x 3.1 m + 4 m crown."
+  },
+  "year": null,
+  "status": "completed; low occupancy (many dark units)",
+  "tower_count": 9,
+  "units": 4033,
+  "facade": {
+   "base_color_hex": "#E4E2DA",
+   "glass_color_hex": "#6F8C99",
+   "style_notes": "Slab/point apartment tower. Off-white painted concrete, continuous balcony bands on every floor with clear/blue-green glass balustrades and planter troughs (greenery is sparse to moderate in reality, heavy only in marketing). Dark brown-grey vertical accent strips. 1-2 level planted podium/arcade at base.",
+   "has_vertical_greenery": true,
+   "roof": "Stepped crown: 2-3 setback levels with dark brown-grey cladding (#6B5A4F) around lift/water-tank core; flat roof."
+  },
+  "footprint_hint": "OSM zone way 1279815357 (7.6 ha); tower ways 936677678-936677680, 936677692-936677694, 936677696-936677698. Probably \"Plot 32\" of the myBina record (9 blocks, 40 storeys, 4,033 units). Large slab towers (1,340-1,810 m2 footprints) in curved rows on the WEST lobe of the island.",
+  "confidence": "medium",
+  "sources": [
+   "https://www.mybina.com.my/project/57097-forest-city-tanjung-kupang-serviced-apartments-plot-32",
+   "https://www.openstreetmap.org/ (data/raw/osm/osm.json, ODbL)",
+   "https://commons.wikimedia.org/wiki/File:Forest_City_Johor_1.jpg"
+  ],
+  "alt_values": {
+   "floors_osm": 30
+  },
+  "estimate_year": 2020,
+  "year_note": "Plot 32 construction started Sep 2017; structure still in progress at the Oct 2020 record check. Completion year not published - estimate 2020-2021.",
+  "local_xyz_m": {
+   "x_east": -1111.2,
+   "z_minus_north": 100.3
+  }
+ },
+ {
+  "id": "anise_pearl_villas",
+  "name": "Anise Pearl (coastal villa district)",
+  "name_local": {
+   "zh": "滨海别墅区"
+  },
+  "type": "landed villa / townhouse zone",
+  "lat": 1.33935,
+  "lon": 103.594139,
+  "height_m": null,
+  "floors": 3,
+  "estimate": {
+   "height_m": 11,
+   "method": "3 storeys x 3.3 m + parapet; OSM building:levels=3 on 233 buildings, confirmed on the 2019 aerial"
+  },
+  "year": null,
+  "estimate_year": 2018,
+  "status": "completed; mostly empty",
+  "building_count": 233,
+  "facade": {
+   "base_color_hex": "#F3F2EE",
+   "glass_color_hex": "#5E6E78",
+   "style_notes": "Modern flat-roofed 3-storey villas in rows: two colourways alternate - white render (#F3F2EE) and charcoal/dark stone (#4B4E52) - with large glazing, roof terraces and blue rooftop water tanks/solar heaters. Narrow internal lanes, small gardens, palms.",
+   "has_vertical_greenery": false,
+   "roof": "Flat roof with terrace; small stair-head box."
+  },
+  "footprint_hint": "OSM zone way 1041681081 (17.4 ha) between Starview Bay (north) and the hotel/Cerulean Bay (south); 233 building ways 12798151xx-12798153xx, footprint min 140 / median 149 / max 304 m2.",
+  "confidence": "medium",
+  "sources": [
+   "https://www.openstreetmap.org/ (data/raw/osm/osm.json, ODbL)",
+   "https://commons.wikimedia.org/wiki/File:201905_Forest_City,_Johor_in_development.jpg"
+  ],
+  "local_xyz_m": {
+   "x_east": 126.8,
+   "z_minus_north": -370.4
+  }
+ },
+ {
+  "id": "golf_hotel",
+  "name": "Forest City Golf Hotel (Forest City Phoenix International Golf Hotel)",
+  "name_local": {
+   "zh": "森林城市高尔夫酒店"
+  },
+  "type": "hotel + golf clubhouse",
+  "lat": 1.4111149,
+  "lon": 103.5528039,
+  "height_m": null,
+  "floors": null,
+  "estimate": {
+   "floors": 10,
+   "height_m": 38,
+   "method": "floor count on Commons photo \"201906 Forest City Golf Hotel, Johor.jpg\""
+  },
+  "year": 2018,
+  "status": "operating",
+  "rooms": {
+   "developer_2018": 305,
+   "developer_2023": 298
+  },
+  "facade": {
+   "base_color_hex": "#F1EFE9",
+   "glass_color_hex": "#5C7480",
+   "style_notes": "Curved terraced slab. White balcony bands with planters and hanging vines on every floor; dark red-brown timber-look screens/louvre panels (#8B4A32) between bays; green roof-top sign \"FOREST CITY GOLF HOTEL\".",
+   "has_vertical_greenery": true,
+   "roof": "Flat, stepped down at the ends; planted terraces."
+  },
+  "footprint_hint": "OUTSIDE the WIDE bbox (about 8.4 km north-north-west of Island 1). OSM node 12105955148.",
+  "confidence": "medium",
+  "sources": [
+   "https://nominatim.openstreetmap.org/ (queried 2026-11-26)",
+   "https://web.archive.org/web/20181118172055/http://www.forestcitycgpv.com:80/our_recreations/forest-city-golf-hotel/",
+   "https://web.archive.org/web/20231130015446/https://forestcitycgpv.com/tourism/forest-city-hotel",
+   "https://commons.wikimedia.org/wiki/File:201906_Forest_City_Golf_Hotel,_Johor.jpg"
+  ],
+  "local_xyz_m": {
+   "x_east": -4473.4,
+   "z_minus_north": -8305.8
+  }
+ },
+ {
+  "id": "golf_resort",
+  "name": "Forest City Golf Resort (Legacy Course + Classic Course)",
+  "name_local": {
+   "zh": "森林城市高尔夫生态度假区"
+  },
+  "type": "golf resort, 2 x 18 holes (a third course was planned)",
+  "lat": 1.4158722,
+  "lon": 103.5553903,
+  "height_m": 0,
+  "floors": 0,
+  "year": 2018,
+  "status": "operating",
+  "courses": [
+   {
+    "name": "Legacy Course",
+    "designer": "Jack Nicklaus and Jack Nicklaus II",
+    "par": 72,
+    "length_yd": 7386,
+    "area_acres": 183,
+    "opened": "2018-09"
+   },
+   {
+    "name": "Classic Course",
+    "designer": "Liang Guokun",
+    "par": 72,
+    "length_yd": 7138,
+    "area_acres": 172,
+    "opened": "2019-08-18"
+   }
+  ],
+  "facade": {
+   "base_color_hex": "#6FA04A",
+   "glass_color_hex": null,
+   "style_notes": "Fairways (Paspalum) between mangrove of Sungai Pulai; white sand \"desert golf\" waste areas; golf villas around.",
+   "has_vertical_greenery": false,
+   "roof": null
+  },
+  "footprint_hint": "OUTSIDE the WIDE bbox. Coordinates = centroid of OSM way 550241209 \"Forest City Classic Golf Course\" (bbox 1.4107-1.4213 N, 103.5443-103.5613 E). Resort total about 8 km2, 7-9 km from the islands.",
+  "confidence": "medium",
+  "sources": [
+   "https://nominatim.openstreetmap.org/ (queried 2026-11-26)",
+   "https://edgeprop.sg/property-news/forest-city-hand-over-more-20000-residential-units-year-unveils-new-golf-course",
+   "https://www.where2golf.com/malaysia/forest-city-golf-resort-legacy-course",
+   "https://www.golfcoursearchitecture.net/content2/legacy-course-at-forest-city-opens-for-play-in-malaysia",
+   "https://theedgemalaysia.com/node/819942"
+  ],
+  "local_xyz_m": {
+   "x_east": -4185.6,
+   "z_minus_north": -8831.8
+  }
+ },
+ {
+  "id": "ibs_plant",
+  "name": "Forest City IBS plant (CGPV Industrial Building System Sdn Bhd)",
+  "name_local": null,
+  "type": "precast / industrialised building system factory",
+  "lat": 1.3873684,
+  "lon": 103.5500416,
+  "height_m": null,
+  "floors": null,
+  "estimate": {
+   "floors": 1,
+   "height_m": 15,
+   "method": "typical precast hall; assumption"
+  },
+  "year": 2017,
+  "status": "operating (industrial park being re-marketed)",
+  "site_area_ha": 7.24,
+  "year_note": "First plant opened 4 Aug 2017, RM470 million, 7.24 ha (18 acres); planned base of 6 factories on 126 acres.",
+  "facade": {
+   "base_color_hex": "#D9DADB",
+   "glass_color_hex": null,
+   "style_notes": "Long steel-clad factory sheds with gantry yards.",
+   "has_vertical_greenery": false,
+   "roof": "Low-pitch metal roof, light grey/blue."
+  },
+  "footprint_hint": "INSIDE the WIDE bbox at its north-west edge. OSM landuse=industrial way 848509316 (bbox 1.3851-1.3883 N, 103.5469-103.5550 E).",
+  "confidence": "medium",
+  "sources": [
+   "https://nominatim.openstreetmap.org/ (queried 2026-11-26)",
+   "https://www.thestar.com.my/business/business-news/2017/08/04/forest-city-launches-rm470mil-ibs-plant",
+   "https://www.edgeprop.my/content/1517203/forest-city%E2%80%99s-fully-automated-ibs-plant-certified-largest-country"
+  ],
+  "local_xyz_m": {
+   "x_east": -4780.8,
+   "z_minus_north": -5680.0
+  }
+ },
+ {
+  "id": "second_link_bridge",
+  "name": "Malaysia-Singapore Second Link (Tuas Second Link)",
+  "name_local": {
+   "ms": "Laluan Kedua Malaysia-Singapura",
+   "zh": "马新第二通道"
+  },
+  "type": "road bridge (dual 3-lane box girder)",
+  "lat": 1.354517,
+  "lon": 103.62807,
+  "height_m": null,
+  "floors": 0,
+  "year": 1998,
+  "status": "open",
+  "length_m": 1920,
+  "deck_width_m": 25,
+  "main_span_m": 165,
+  "navigation_clearance_m": 25,
+  "alt_values": {
+   "main_span_m_infobox": 150,
+   "span_arrangement": "96 + 165 + 96 m",
+   "other_channels": "50 m wide x 9 m high; 75 m wide x 12 m high"
+  },
+  "height_note": "Clearance 25 m is the height of the main navigation channel (75 m wide) from Wikipedia text; deck top at mid-span is therefore about 28-30 m above high water (estimate). Main span: List of bridges in Malaysia gives 165 m, the bridge infobox gives 150 m - 165 chosen because it comes with the full span arrangement.",
+  "estimate": {
+   "deck_top_height_m_midspan": 29,
+   "deck_height_m_at_abutments": 8,
+   "method": "clearance + box girder depth; abutment value is an assumption"
+  },
+  "facade": {
+   "base_color_hex": "#B9B9B4",
+   "glass_color_hex": null,
+   "style_notes": "Plain grey prestressed-concrete box girder viaduct on twin piers, gentle hump at the main span near the Singapore side, lamp posts on both edges.",
+   "has_vertical_greenery": false,
+   "roof": null
+  },
+  "footprint_hint": "OSM bridge area way 1161929378 (lat 1.3495-1.3603, lon 103.6204-103.6346), runs NW-SE. Malaysian end at Kampung Ladang / Tanjung Kupang, Singapore end at Tuas Checkpoint.",
+  "confidence": "medium",
+  "sources": [
+   "https://en.wikipedia.org/wiki/Malaysia%E2%80%93Singapore_Second_Link",
+   "https://en.wikipedia.org/wiki/List_of_bridges_in_Malaysia",
+   "https://www.openstreetmap.org/ (data/raw/osm/osm.json, ODbL)"
+  ],
+  "local_xyz_m": {
+   "x_east": 3902.9,
+   "z_minus_north": -2047.5
+  }
+ },
+ {
+  "id": "ksab_ciq",
+  "name": "Sultan Abu Bakar Complex (KSAB CIQ, Second Link)",
+  "name_local": {
+   "ms": "Kompleks Sultan Abu Bakar"
+  },
+  "type": "customs, immigration and quarantine complex",
+  "lat": 1.3775653,
+  "lon": 103.5988656,
+  "height_m": null,
+  "floors": null,
+  "estimate": {
+   "height_m": 20,
+   "method": "assumption"
+  },
+  "year": 1998,
+  "status": "operating",
+  "facade": {
+   "base_color_hex": "#E3DCCB",
+   "glass_color_hex": "#6E8894",
+   "style_notes": "Wide toll-plaza style canopies over 78 + 39 car lanes; cream buildings with Malay-style pitched roofs.",
+   "has_vertical_greenery": false,
+   "roof": "Pitched tiled roofs (#8A4B3A) and canopy roofs."
+  },
+  "footprint_hint": "OSM relation 3577321. About 4.7 km north-north-east of Island 1.",
+  "confidence": "medium",
+  "sources": [
+   "https://nominatim.openstreetmap.org/ (queried 2026-11-26)",
+   "https://en.wikipedia.org/wiki/Sultan_Abu_Bakar_Complex"
+  ],
+  "local_xyz_m": {
+   "x_east": 652.8,
+   "z_minus_north": -4596.0
+  }
+ },
+ {
+  "id": "tuas_checkpoint",
+  "name": "Tuas Checkpoint (Singapore)",
+  "name_local": {
+   "ms": "Pusat Pemeriksaan Tuas",
+   "zh": "大士关卡"
+  },
+  "type": "border checkpoint",
+  "lat": 1.348449,
+  "lon": 103.635619,
+  "height_m": null,
+  "floors": null,
+  "estimate": {
+   "height_m": 39,
+   "method": "OSM surveillance masts tagged height=39 at the checkpoint; building itself lower"
+  },
+  "year": 1998,
+  "status": "operating",
+  "facade": {
+   "base_color_hex": "#C9CED1",
+   "glass_color_hex": "#5F7F8F",
+   "style_notes": "Large multi-level concrete and glass complex straddling the expressway.",
+   "has_vertical_greenery": false,
+   "roof": "Curved metal roofs."
+  },
+  "footprint_hint": "OSM way 842171838.",
+  "confidence": "medium",
+  "sources": [
+   "https://www.openstreetmap.org/ (data/raw/osm/osm.json, ODbL)",
+   "https://en.wikipedia.org/wiki/Malaysia%E2%80%93Singapore_Second_Link"
+  ],
+  "local_xyz_m": {
+   "x_east": 4743.1,
+   "z_minus_north": -1376.5
+  }
+ },
+ {
+  "id": "pulau_merambong",
+  "name": "Pulau Merambong (Merambong Island)",
+  "name_local": {
+   "ms": "Pulau Merambong",
+   "zh": "美兰梦岛"
+  },
+  "type": "uninhabited mangrove island",
+  "lat": 1.3153035,
+  "lon": 103.610115,
+  "height_m": null,
+  "floors": 0,
+  "estimate": {
+   "canopy_height_m": 12,
+   "method": "typical mangrove canopy"
+  },
+  "status": "natural; inside the largest seagrass bed in Malaysia",
+  "facade": {
+   "base_color_hex": "#2F5D3A",
+   "glass_color_hex": null,
+   "style_notes": "Small dark-green mangrove islet about 1 km off Tuas.",
+   "has_vertical_greenery": false,
+   "roof": null
+  },
+  "footprint_hint": "OSM way 283426582.",
+  "confidence": "high",
+  "sources": [
+   "https://www.openstreetmap.org/ (data/raw/osm/osm.json, ODbL)",
+   "https://en.wikipedia.org/wiki/Merambong_Island",
+   "https://govdocs.sinarproject.org/documents/ministry-of-natural-resources-and-environment/eia-reports/201411041201380-cg_vol1_execsummary.pdf"
+  ],
+  "year": null,
+  "local_xyz_m": {
+   "x_east": 1904.7,
+   "z_minus_north": 2288.5
+  }
+ },
+ {
+  "id": "tanjung_kupang_cape",
+  "name": "Tanjung Kupang (cape / fishing village coast)",
+  "name_local": {
+   "ms": "Tanjung Kupang",
+   "zh": "丹绒古邦"
+  },
+  "type": "natural cape and kampung coast facing Island 1",
+  "lat": 1.3463184,
+  "lon": 103.6041995,
+  "height_m": null,
+  "floors": 0,
+  "status": "natural shoreline with mangrove fringe",
+  "facade": {
+   "base_color_hex": "#3F6B3C",
+   "glass_color_hex": null,
+   "style_notes": "Low mangrove and coconut shoreline; single-storey kampung houses behind.",
+   "has_vertical_greenery": false,
+   "roof": null
+  },
+  "footprint_hint": "OSM node 6755175770.",
+  "confidence": "high",
+  "sources": [
+   "https://www.openstreetmap.org/ (data/raw/osm/osm.json, ODbL)"
+  ],
+  "year": null,
+  "local_xyz_m": {
+   "x_east": 1246.4,
+   "z_minus_north": -1140.9
+  }
+ },
+ {
+  "id": "port_tanjung_pelepas",
+  "name": "Port of Tanjung Pelepas (PTP)",
+  "name_local": {
+   "ms": "Pelabuhan Tanjung Pelepas"
+  },
+  "type": "container port (context, west of Forest City)",
+  "lat": 1.3552449,
+  "lon": 103.5542256,
+  "height_m": null,
+  "floors": 0,
+  "estimate": {
+   "quay_crane_height_m": 80,
+   "method": "typical super-post-panamax crane boom-down height; not sourced"
+  },
+  "year": 2000,
+  "status": "operating",
+  "facade": {
+   "base_color_hex": "#8C8F93",
+   "glass_color_hex": null,
+   "style_notes": "Linear quay on the east bank of Sungai Pulai with rows of ship-to-shore cranes and container stacks.",
+   "has_vertical_greenery": false,
+   "roof": null
+  },
+  "footprint_hint": "OSM landuse way 180657424; only its east edge is inside the WIDE bbox (lon > 103.540).",
+  "confidence": "medium",
+  "sources": [
+   "https://nominatim.openstreetmap.org/ (queried 2026-11-26)",
+   "https://en.wikipedia.org/wiki/Port_of_Tanjung_Pelepas"
+  ],
+  "local_xyz_m": {
+   "x_east": -4315.2,
+   "z_minus_north": -2128.0
+  }
+ },
+ {
+  "id": "seagrass_merambong_shoal",
+  "name": "Merambong Shoal seagrass meadow (Tanjung Kupang intertidal seagrass)",
+  "name_local": {
+   "ms": "Beting Merambong"
+  },
+  "type": "natural seagrass bed (intertidal shoal)",
+  "lat": 1.332,
+  "lon": 103.6025,
+  "height_m": 0,
+  "floors": 0,
+  "status": "protected Environmentally Sensitive Area; split by the 2014 causeway, partly restored",
+  "facade": {
+   "base_color_hex": "#4C8C6B",
+   "glass_color_hex": null,
+   "style_notes": "Shallow turquoise-green water, exposed dark green/brown meadow at low tide, south-east of Island 1 between the island and Pulai Merambong.",
+   "has_vertical_greenery": false,
+   "roof": null
+  },
+  "footprint_hint": "Position read from DEIA Figure ES5.1 (georeferenced by the table of project corner coordinates); +-200 m. See zones.geojson.",
+  "confidence": "low",
+  "sources": [
+   "https://govdocs.sinarproject.org/documents/ministry-of-natural-resources-and-environment/eia-reports/201411041201380-cg_vol1_execsummary.pdf",
+   "https://en.wikipedia.org/wiki/Forest_City,_Johor",
+   "https://en.wikipedia.org/wiki/Merambong_Island"
+  ],
+  "year": null,
+  "local_xyz_m": {
+   "x_east": 1057.3,
+   "z_minus_north": 442.3
+  }
+ },
+ {
+  "id": "seagrass_tanjung_adang_shoal",
+  "name": "Tanjung Adang Shoal seagrass meadow",
+  "name_local": {
+   "ms": "Beting Tanjung Adang"
+  },
+  "type": "natural seagrass bed",
+  "lat": 1.3287,
+  "lon": 103.5682,
+  "height_m": 0,
+  "floors": 0,
+  "status": "natural",
+  "facade": {
+   "base_color_hex": "#4C8C6B",
+   "glass_color_hex": null,
+   "style_notes": "Shoal west of Island 1, east of the PTP approach channel.",
+   "has_vertical_greenery": false,
+   "roof": null
+  },
+  "footprint_hint": "Position read from DEIA Figure ES5.1; +-300 m.",
+  "confidence": "low",
+  "sources": [
+   "https://govdocs.sinarproject.org/documents/ministry-of-natural-resources-and-environment/eia-reports/201411041201380-cg_vol1_execsummary.pdf"
+  ],
+  "year": null,
+  "local_xyz_m": {
+   "x_east": -2760.0,
+   "z_minus_north": 807.2
+  }
+ },
+ {
+  "id": "forest_city_place_label",
+  "name": "Forest City (place label, Island 1 / Pulau Satu)",
+  "name_local": {
+   "zh": "碧桂园森林城市",
+   "ms": "Forest City"
+  },
+  "type": "place label",
+  "lat": 1.334727,
+  "lon": 103.591101,
+  "height_m": null,
+  "floors": null,
+  "status": "Special Financial Zone (designated Aug 2023, incentives announced 20 Sep 2024); duty-free island (bills passed July 2024); Flagship G of the Johor-Singapore SEZ (2025)",
+  "facade": null,
+  "footprint_hint": "OSM place=suburb node 7572091534. Wikidata Q61088536 gives 1.338194, 103.588556.",
+  "confidence": "high",
+  "sources": [
+   "https://www.openstreetmap.org/ (data/raw/osm/osm.json, ODbL)",
+   "https://www.wikidata.org/wiki/Q61088536",
+   "https://en.wikipedia.org/wiki/Forest_City,_Johor",
+   "https://theedgemalaysia.com/node/819942"
+  ],
+  "year": null,
+  "local_xyz_m": {
+   "x_east": -211.3,
+   "z_minus_north": 140.8
+  }
+ }
+]

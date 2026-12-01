@@ -1,0 +1,49 @@
+{
+  "file": "watermask_wide_5m.png",
+  "bbox": {
+    "west": 103.54,
+    "south": 1.3,
+    "east": 103.665,
+    "north": 1.395
+  },
+  "bbox_order_note": "raster is north-up: row 0 = north edge, col 0 = west edge; pixel edges cover the bbox exactly",
+  "crs": "EPSG:4326 plain lat/lon grid (equirectangular)",
+  "width": 2750,
+  "height": 2090,
+  "pixel_size_deg": [
+    4.545454545454545e-05,
+    4.5454545454545445e-05
+  ],
+  "pixel_size_m": [
+    5.059,
+    5.026
+  ],
+  "local_frame": {
+    "ORIGIN_LAT": 1.336,
+    "ORIGIN_LON": 103.593,
+    "M_PER_DEG_LAT": 110574.0,
+    "M_PER_DEG_LON": 111289.7,
+    "extent_east_m": [
+      -5898.35,
+      8012.86
+    ],
+    "extent_north_m": [
+      -3980.66,
+      6523.87
+    ]
+  },
+  "units": "mask 0/255",
+  "min": 0.0,
+  "max": 255.0,
+  "source": "Sentinel-2 L2A newest clear composite (MNDWI/NDWI/NIR thresholds, scenes 2026-10-01,2026-09-26,2026-08-27,2026-08-17) with gaps filled from the main composite; speckle cleaned with ESA WorldCover 2021 v200 water class as a prior",
+  "date": "2026-10-01,2026-09-26,2026-08-27,2026-08-17",
+  "encoding": "255 = water (sea + inland), 0 = land",
+  "water_fraction": 0.4158562853414528,
+  "scenes": [
+    "S2C_48NUG_20261001_0_L2A",
+    "S2B_48NUG_20260926_0_L2A",
+    "S2B_48NUG_20260827_0_L2A",
+    "S2B_48NUG_20260817_0_L2A"
+  ],
+  "tide_note": "tide state differs between scenes; mud flats can move the line by tens of metres"
+}

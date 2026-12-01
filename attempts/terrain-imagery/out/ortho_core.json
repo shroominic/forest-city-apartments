@@ -1,0 +1,57 @@
+{
+  "file": "ortho_core.jpg",
+  "bbox": {
+    "west": 103.565,
+    "south": 1.318,
+    "east": 103.625,
+    "north": 1.362
+  },
+  "bbox_order_note": "raster is north-up: row 0 = north edge, col 0 = west edge; pixel edges cover the bbox exactly",
+  "crs": "EPSG:4326 plain lat/lon grid (equirectangular)",
+  "width": 4096,
+  "height": 3004,
+  "pixel_size_deg": [
+    1.4648437500000555e-05,
+    1.4647137150466059e-05
+  ],
+  "pixel_size_m": [
+    1.63,
+    1.62
+  ],
+  "local_frame": {
+    "ORIGIN_LAT": 1.336,
+    "ORIGIN_LON": 103.593,
+    "M_PER_DEG_LAT": 110574.0,
+    "M_PER_DEG_LON": 111289.7,
+    "extent_east_m": [
+      -3116.11,
+      3561.27
+    ],
+    "extent_north_m": [
+      -1990.33,
+      2874.92
+    ]
+  },
+  "units": "8-bit sRGB, natural colour (tone-mapped surface reflectance; not radiometric)",
+  "min": 0.0,
+  "max": 255.0,
+  "source": "Sentinel-2 L2A (Copernicus), Earth Search STAC COGs, cloud-masked median of 5 scenes",
+  "date": "2025-02-03..2026-03-25",
+  "scenes": [
+    "S2C_48NUG_20260325_0_L2A",
+    "S2B_48NUG_20260320_0_L2A",
+    "S2C_48NUG_20250906_0_L2A",
+    "S2B_48NUG_20250802_0_L2A",
+    "S2B_48NUG_20250203_0_L2A"
+  ],
+  "scene_dates": [
+    "2026-03-25",
+    "2026-03-20",
+    "2025-09-06",
+    "2025-08-02",
+    "2025-02-03"
+  ],
+  "native_resolution_m": 10.0,
+  "processing": "masked median composite -> cubic warp to lat/lon grid -> tone curve (white=0.3, gamma=0.62, soft knee, sat x1.18) -> unsharp mask (4.0, 70)",
+  "jpeg_quality": 90
+}
