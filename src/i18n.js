@@ -22,6 +22,7 @@ const ZH = {
   'Email': '电子邮箱',
   'We use your email only to contact you about nomads.city.': '你的邮箱仅用于向你发送 nomads.city 的相关消息。',
   'Join WhatsApp group': '加入 WhatsApp 群组',
+  'The 3D world is loading…': '正在加载 3D 世界…',
   'Close': '关闭',
   'soon': '即将开放',
   'Enter a valid email address.': '请输入有效的邮箱地址。',
@@ -194,7 +195,7 @@ export function t(text) {
 export function initLanguage() {
   document.documentElement.lang = LANG === 'zh' ? 'zh-CN' : 'en';
   if (LANG === 'zh') {
-    for (const root of document.querySelectorAll('#brand, #dock, #footer-store, #join, #loading')) {
+    for (const root of document.querySelectorAll('#brand, #dock, #footer-store, #loading')) {
       const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
       for (let node = walk.nextNode(); node; node = walk.nextNode()) {
         const key = node.nodeValue.replace(/\s+/g, ' ').trim();

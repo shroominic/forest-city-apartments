@@ -20,15 +20,6 @@ const createBoundary = Object.values(import.meta.glob('./boundary.js', { eager: 
 // dev only: unpublished style drafts in looks/drafts, a local folder that may not exist
 const draftLooks = import.meta.env.DEV ? import.meta.glob('./looks/drafts/index.js') : {};
 
-// ------------------------------------------------------------------ join popup
-const JOIN = {
-  // Receives POST {"email": "..."} and answers {"ok": true} when saved. Live: worker/index.js (Cloudflare D1).
-  // The Vite dev server has its own stand-in (saves to private/waitlist.csv).
-  ENDPOINT: import.meta.env.VITE_JOIN_ENDPOINT || '/api/join',
-  // only https:// links are used
-  WHATSAPP_URL: 'https://chat.whatsapp.com/F6AqaCqpIDX04B4dATKSB2',
-};
-
 const $ = (s) => document.querySelector(s);
 const COARSE = window.matchMedia('(pointer: coarse)').matches;
 const REDUCED = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -40,7 +31,6 @@ const nextFrame = () => new Promise((r) => requestAnimationFrame(() => r()));
 function showError(e) {
   console.error(e);
   const el = $('#loadingText');
-  el.hidden = false;
   el.textContent = t('The 3D view could not load on this device. Please reload the page.');
   $('#loading .bar').hidden = true;
 }
@@ -82,47 +72,6 @@ function focusPlace(data, id) {
   stopAuto();
   flyTo({ pos: target.clone().add(offset).toArray(), tgt: target.toArray() }, REDUCED ? 0.01 : 1.8);
 }
-
-// ------------------------------------------------------------------ join popup (email first, social links; no tracking)
-function initJoin() {
-  const dialog = $('#join'), form = $('#joinForm'), input = $('#joinEmail');
-  const status = form.querySelector('.join-status'), button = form.querySelector('button[type="submit"]');
-  const say = (text, kind = '') => { status.textContent = t(text); status.dataset.kind = kind; };
-  for (const a of dialog.querySelectorAll('.join-links a')) {
-    const url = JOIN[a.dataset.link];
-    if (/^https:\/\//.test(url || '')) { a.href = url; a.target = '_blank'; a.rel = 'noopener noreferrer'; continue; }
-    a.classList.add('soon');
-    a.setAttribute('aria-disabled', 'true');
-    const small = document.createElement('small'); small.textContent = t('soon'); a.append(small);
-  }
-  $('#joinOpen').addEventListener('click', () => { say(''); dialog.showModal(); });
-  dialog.querySelector('.join-x').addEventListener('click', () => dialog.close());
-  // a click on the dimmed area outside the box closes it
-  dialog.addEventListener('click', (e) => {
-    if (e.target !== dialog) return;
-    const r = dialog.getBoundingClientRect();
-    if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) dialog.close();
-  });
-  form.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const email = input.value.trim();
-    if (!email || !input.checkValidity() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { say('Enter a valid email address.', 'bad'); input.focus(); return; }
-    button.disabled = true;
-    say('Sending…');
-    try {
-      const r = await fetch(JOIN.ENDPOINT, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email }) });
-      if (r.status === 429) { say('Too many tries. Please wait a minute.', 'bad'); return; }
-      // success only when the endpoint itself says it saved the address
-      if (!r.ok || (await r.json()).ok !== true) throw new Error('HTTP ' + r.status);
-      form.reset();
-      say('You are on the list.', 'good');
-    } catch (err) {
-      console.warn(err);
-      say('That did not work. Please try again.', 'bad');
-    } finally { button.disabled = false; }
-  });
-}
-initJoin();
 
 // ------------------------------------------------------------------ renderer / scene
 let renderer;
@@ -458,7 +407,7 @@ async function boot() {
   trees = await buildTrees(undefined, undefined, landmarks.clear); scene.add(trees);
   for (const o of landmarks.objects) scene.add(o); // gardens of the landmark models
   pins = buildPins(data, (kind) => pitchUI.openPlace(pitchUI.placeByPin(kind))); scene.add(pins.group);
-  pitchUI = initPitch({ openJoin: () => $('#joinOpen').click(), focus: (id) => focusPlace(data, id), blur: leavePlace });
+  pitchUI = initPitch({ joinUrl: $('#joinOpen').href, focus: (id) => focusPlace(data, id), blur: leavePlace });
   $('#whyOpen').addEventListener('click', () => pitchUI.openPitch());
   progress(94); await nextFrame();
   boundary = createBoundary?.({ scene, camera, controls, data });
@@ -476,6 +425,9 @@ async function boot() {
   }
   intro(heroView(data));
   progress(100);
+  $('#dock').inert = false;
+  if (document.activeElement === $('#loadingJoin')) $('#joinOpen').focus();
+  $('#loading').inert = true;
   $('#loading').classList.add('done');
   setTimeout(() => $('#mapnote')?.classList.add('gone'), 5000); // OpenStreetMap: visible at least 5 s
   // dev only: handles for screenshot and test scripts

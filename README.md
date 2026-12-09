@@ -17,7 +17,7 @@ npm run build      # dist/
 - Photos: `npm run media` (`scripts/make_media.py`, `scripts/make_flightmap.mjs`). The source photos and videos are
   not in the repository; crops, blurs and clip times are in `scripts/make_media.py`. Check each new picture for
   faces, signs and number plates before you publish.
-- Join popup: the WhatsApp link is in the `JOIN` object at the top of `src/main.js`.
+- WhatsApp invitation: update both direct links in `index.html`. The pitch and place popups reuse the bottom link.
 - Rebuild the scene data: `npm run data`.
 - Dev server only: `?lm=<id>` loads single landmark models (`src/landmarks/README.md`), `?look=plain` turns the
   visual style off, and `window.fc` gives the scene to the browser console. `?lang=en` or `?lang=zh` works everywhere.

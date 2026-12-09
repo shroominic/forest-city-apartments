@@ -14,10 +14,10 @@
 
     <header id="brand"><h1>nomads.city</h1><p id="tagline"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15.5v-2l-8-5V3.8a1.5 1.5 0 0 0-3 0v4.7l-8 5v2l8-2.5v5.4l-2 1.5v1.6l3.5-1 3.5 1v-1.6l-2-1.5V13z"/></svg>1 hour from Singapore Changi</p></header>
 
-    <div id="dock">
+    <div id="dock" inert>
       <nav id="cta" aria-label="Join">
         <button type="button" class="cta" id="whyOpen" aria-haspopup="dialog">Why Forest City</button>
-        <button type="button" class="cta primary" id="joinOpen" aria-haspopup="dialog">Join</button>
+        <a class="cta primary" id="joinOpen" href="https://chat.whatsapp.com/F6AqaCqpIDX04B4dATKSB2" target="_blank" rel="noopener noreferrer">Join WhatsApp group</a>
       </nav>
     </div>
 
@@ -43,28 +43,11 @@
 
     <div id="card" role="status" hidden><strong></strong><span></span></div>
 
-    <dialog id="join" aria-labelledby="joinTitle">
-      <button type="button" class="join-x" aria-label="Close">×</button>
-      <h2 id="joinTitle">Join nomads.city</h2>
-      <form id="joinForm" novalidate>
-        <label for="joinEmail">Email</label>
-        <div class="join-row">
-          <input id="joinEmail" name="email" type="email" inputmode="email" autocomplete="email" placeholder="you@example.com" maxlength="254" required />
-          <button type="submit" class="cta primary">Join</button>
-        </div>
-        <p class="join-status" role="status"></p>
-        <p class="join-note">We use your email only to contact you about nomads.city.</p>
-      </form>
-      <!-- more ways to join: add an entry here and its link in JOIN (src/main.js) -->
-      <ul class="join-links">
-        <li><a data-link="WHATSAPP_URL">Join WhatsApp group</a></li>
-      </ul>
-    </dialog>
-
     <div id="loading">
       <p class="word">nomads.city</p>
       <div class="bar"><i></i></div>
-      <p id="loadingText" hidden></p>
+      <p id="loadingText" role="status">The 3D world is loading…</p>
+      <a class="cta primary" id="loadingJoin" href="https://chat.whatsapp.com/F6AqaCqpIDX04B4dATKSB2" target="_blank" rel="noopener noreferrer">Join WhatsApp group</a>
     </div>
 
     <script type="module" src="/src/main.js"></script>

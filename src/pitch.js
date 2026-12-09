@@ -141,14 +141,14 @@ function shell(id, label) {
   return { d, body };
 }
 
-/** `openJoin()` shows the sign-up popup; `focus(placeId)` moves the map to a place; `blur()` moves it back. */
-export function initPitch({ openJoin, focus, blur }) {
+/** `joinUrl` is the WhatsApp invitation; `focus(placeId)` moves the map to a place; `blur()` moves it back. */
+export function initPitch({ joinUrl, focus, blur }) {
   const place = shell('place', 'Place');
   // X, Escape or a click outside. (The event comes later than close(), so a switch to another place is skipped.)
   place.d.addEventListener('close', () => { if (!place.d.open) blur(); });
   const pitch = shell('pitch', 'Why Forest City');
   const closeAll = () => { place.d.close(); pitch.d.close(); };
-  const joinButton = (text) => { const b = el('button', 'cta primary', text); b.type = 'button'; b.addEventListener('click', () => { closeAll(); openJoin(); }); return b; };
+  const joinButton = () => link('Join WhatsApp group', joinUrl, 'cta primary');
 
   function openPlace(id) {
     const p = PLACES[id];
@@ -176,7 +176,7 @@ export function initPitch({ openJoin, focus, blur }) {
     if (p.planned) text.append(el('h3', '', 'Planned here'), chips(p.planned));
     if (p.note) text.append(el('p', 'note', p.note));
     if (p.link) text.append(link(p.link[0] + ' ↗', p.link[1], 'more'));
-    text.append(joinButton('Join'));
+    text.append(joinButton());
     b.append(text);
     show(p.photos[0]);
     place.d.showModal();
@@ -189,7 +189,7 @@ export function initPitch({ openJoin, focus, blur }) {
     const hero = el('header', 'hero');
     const words = el('div', 'hero-words');
     words.append(el('h2', '', 'Your island base, one hour from Singapore Changi.'),
-      el('p', '', 'A low-cost home for nomads in Forest City, across the water from Singapore.'), joinButton('Join'));
+      el('p', '', 'A low-cost home for nomads in Forest City, across the water from Singapore.'), joinButton());
     hero.append(img('skyline-now', 'The Forest City skyline seen across the water', true), words);
 
     const stats = el('ul', 'stats');
@@ -221,7 +221,7 @@ export function initPitch({ openJoin, focus, blur }) {
     island.append(el('h3', '', 'Everything on one island'), grid, el('p', 'note', 'Tap a card to see it on the map.'));
 
     const next = el('section');
-    next.append(el('h3', '', 'What we are building'), chips(BUILDING), el('p', 'note', 'Planned. Join to hear when each one starts.'), joinButton('Join'));
+    next.append(el('h3', '', 'What we are building'), chips(BUILDING), el('p', 'note', 'Planned. Join to hear when each one starts.'), joinButton());
 
     const credits = el('details', 'ph-credits'); credits.append(el('summary', '', 'Photo credits'));
     const list = el('ul');
