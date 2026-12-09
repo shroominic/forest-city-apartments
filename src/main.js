@@ -26,7 +26,7 @@ const JOIN = {
   // The Vite dev server has its own stand-in (saves to private/waitlist.csv).
   ENDPOINT: import.meta.env.VITE_JOIN_ENDPOINT || '/api/join',
   // only https:// links are used
-  WHATSAPP_URL: 'https://chat.whatsapp.com/BXG3ZaZTRQzKMv8Tze10Bc',
+  WHATSAPP_URL: 'https://chat.whatsapp.com/F6AqaCqpIDX04B4dATKSB2',
 };
 
 const $ = (s) => document.querySelector(s);
