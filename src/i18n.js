@@ -137,7 +137,7 @@ const ZH = {
   // ------------------------------------------------------------ home, beach, food
   'Your home base': '你的长期据点',
   'Apartment towers across the island': '遍布全岛的公寓楼',
-  'Keep a permanent place near SIN, from $299 per month.': '在樟宜机场附近拥有一个固定住处，每月 299 美元起。',
+  'Keep a permanent place near SIN, from $599 per month.': '在樟宜机场附近拥有一个固定住处，每月 599 美元起。',
   'Beach & gardens': '海滩与花园',
   'South shore': '南岸',
   'Sand, palms and sea views towards Singapore.': '沙滩、棕榈树，还能隔海眺望新加坡。',
@@ -163,7 +163,7 @@ const ZH = {
   'Everything on one island': '一座岛，应有尽有',
   'Tap a card to see it on the map.': '点击卡片，在地图上查看位置。',
   'Home': '住处',
-  'From $299 per month': '每月 299 美元起',
+  'From $599 per month': '每月 599 美元起',
   '500+ Mbps, studio, maker space': '500+ Mbps、工作室、创客空间',
   '50+ biomarkers, CGM, DEXA, MRI': '50多项指标、动态血糖、DEXA、核磁',
   'Sauna, ice bath, classes': '桑拿、冰浴、团课',

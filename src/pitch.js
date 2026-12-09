@@ -1,7 +1,7 @@
 // The pitch ("why here") and the place popups. All wording and photo choices are in this file.
 // Photos and their credits: scripts/make_media.py -> public/media + src/media-credits.json.
 // Facts, checked 2026-11-27: Changi ~170 cities / ~100 airlines (Jan 2026); drive ~55 min without border queues;
-// home price "from $299 per month" as of 2026-11-27.
+// home price "from $599 per month" as of 2026-12-09.
 import CREDITS from './media-credits.json';
 import './pitch.css';
 import { LANG, t, t as tr } from './i18n.js';
@@ -67,7 +67,7 @@ export const PLACES = {
   home: {
     title: 'Your home base', at: 'Starview Bay',
     where: 'Apartment towers across the island',
-    lead: 'Keep a permanent place near SIN, from $299 per month.',
+    lead: 'Keep a permanent place near SIN, from $599 per month.',
     photos: ['view-loop', 'skyline-now', 'towers'],
   },
   beach: {
@@ -86,7 +86,7 @@ export const PLACES = {
 };
 
 const CARDS = [
-  ['home', 'Home', 'From $299 per month', 'view-loop'],
+  ['home', 'Home', 'From $599 per month', 'view-loop'],
   ['cowork', '24/7 Coworking', '500+ Mbps, studio, maker space', 'cowork-desks'],
   ['clinic', 'Longevity Clinic', '50+ biomarkers, CGM, DEXA, MRI', 'clinic-consult'],
   ['gym', 'Gym & Wellness', 'Sauna, ice bath, classes', 'ice-night'],
@@ -193,7 +193,7 @@ export function initPitch({ joinUrl, focus, blur }) {
     hero.append(img('skyline-now', 'The Forest City skyline seen across the water', true), words);
 
     const stats = el('ul', 'stats');
-    for (const [big, small] of [['~1 h', 'by taxi to Changi, plus border queues'], ['170', 'cities from Changi, on about 100 airlines'], ['$299', 'from, per month, for your home base']]) {
+    for (const [big, small] of [['~1 h', 'by taxi to Changi, plus border queues'], ['170', 'cities from Changi, on about 100 airlines'], ['$599', 'from, per month, for your home base']]) {
       const li = el('li'); li.append(el('strong', '', big), el('span', '', small)); stats.append(li);
     }
 
