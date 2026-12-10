@@ -174,13 +174,13 @@ async function boot() {
   setTime(state.time);
   const hooks = { frame: (f) => look.frame.push(f), render: (f) => { look.render = f; }, resize: (f) => look.resize.push(f) };
   await baliStyle({ renderer, scene, camera, controls, sun, hemi, sky, skyU, refreshEnv, state, setTime, data, ground, water, buildings, roads, trees, boundary, hooks });
-  explorer = createExplorer({ data, camera, controls, canvas: renderer.domElement, buildings, boundary, overview: boundary.overview });
+  explorer = createExplorer({ data, scene, camera, controls, canvas: renderer.domElement, buildings, boundary, overview: boundary.overview });
   explorer.resetView();
   boundary.clampCamera();
   progress(100);
   $('#loading').hidden = true;
   $('#view-tools').hidden = false;
-  if (import.meta.env.DEV) window.fc = { data, buildings, camera, controls, explorer, THREE };
+  if (import.meta.env.DEV) window.fc = { data, scene, buildings, camera, controls, explorer, THREE };
 }
 
 // ------------------------------------------------------------------ loop
@@ -190,19 +190,14 @@ function render() {
   timer.update();
   const dt = Math.min(timer.getDelta(), 0.1);
   if (!explorer) return;
+  explorer.stepCamera();
   controls.update();
-  const inspection = explorer.inspectionScene();
-  if (!inspection) boundary.clampCamera();
+  if (!explorer.isFocused()) boundary.clampCamera();
   const d = camera.position.distanceTo(controls.target);
-  camera.near = inspection ? Math.max(0.03, d / 1000) : THREE.MathUtils.clamp(Math.min(d, camera.position.y) * 0.02, 0.5, 60);
-  camera.far = inspection ? d + 4500 : 140000;
+  camera.near = THREE.MathUtils.clamp(Math.min(d, camera.position.y) * 0.02, 0.15, 60);
   camera.updateProjectionMatrix();
   camera.updateMatrixWorld();
   explorer.update();
-  if (inspection) {
-    renderer.render(inspection, camera);
-    return;
-  }
   scene.fog.density = THREE.MathUtils.clamp(0.000075 - camera.position.y * 0.000000012, 0.000022, 0.000075);
   boundary?.update(dt, { night: state.night, fogColor: scene.fog.color, sunDir: state.sunDir });
   if (water) { water.uniforms.uTime.value += dt; water.uniforms.uFogDensity.value = scene.fog.density; }

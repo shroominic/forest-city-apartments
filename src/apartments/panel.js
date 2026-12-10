@@ -28,6 +28,15 @@ function stat(value, description) {
 
 export function createPanel(actions) {
   const directory = $('directory'), panel = $('building-panel'), info = $('info-card');
+  const sidebar = $('sidebar');
+  const mapParent = info.parentElement;
+  const cardInSidebar = window.matchMedia('(max-width: 700px) and (orientation: portrait), (max-height: 540px) and (orientation: landscape)');
+  function placeCard() {
+    if (cardInSidebar.matches) sidebar.prepend(info);
+    else mapParent.insertBefore(info, $('help'));
+  }
+  placeCard();
+  cardInSidebar.addEventListener('change', placeCard);
   let records = [], previousFocus = null, activeFloor = null;
   const collator = new Intl.Collator('en', { numeric: true });
   const search = $('search');
@@ -77,7 +86,7 @@ export function createPanel(actions) {
     const parent = $('floor-units');
     parent.replaceChildren();
     if (floor == null && building.kind !== 'villa') {
-      parent.append(element('p', 'Select a 3D unit, or choose a floor to see its layout.', 'note'));
+      parent.append(element('p', 'Select a window or balcony on the building exterior to see its apartment. Choose a level for a floor cutaway.', 'note'));
       return;
     }
     const units = unitsOnFloor(building, floor ?? 1);
@@ -117,8 +126,8 @@ export function createPanel(actions) {
       label.htmlFor = 'floor-select';
       const picker = element('select');
       picker.id = 'floor-select';
-      picker.add(new Option('All residential floors', 'all'));
-      for (let f = b.firstResidentialFloor; f <= b.floorCount; f++) picker.add(new Option('Level ' + f, String(f)));
+      picker.add(new Option('Building exterior', 'all'));
+      for (let f = b.firstResidentialFloor; f <= b.floorCount; f++) picker.add(new Option('Level ' + f + ' · Floor cutaway', String(f)));
       picker.addEventListener('change', () => actions.floor(picker.value === 'all' ? null : Number(picker.value)));
       panel.append(label, picker);
     }
@@ -149,8 +158,13 @@ export function createPanel(actions) {
   }
 
   function hideInfo() { info.hidden = true; info.replaceChildren(); }
+  function revealInfo() {
+    info.hidden = false;
+    if (cardInSidebar.matches) sidebar.scrollTop = 0;
+  }
   function showUnit(b, unit, isolated) {
     const returning = !unit && info.contains(document.activeElement);
+    const keyboardSlot = document.activeElement?.matches('.slot:focus-visible');
     const previousSlot = panel.querySelector('.slot[aria-pressed="true"]');
     for (const slot of panel.querySelectorAll('.slot')) slot.setAttribute('aria-pressed', String(slot.dataset.unitId === unit?.id));
     hideInfo();
@@ -158,23 +172,33 @@ export function createPanel(actions) {
       if (returning) (previousSlot || $('floor-select') || panel.querySelector('.back'))?.focus({preventScroll:true});
       return;
     }
-    info.hidden = false;
-    const title = b.kind === 'villa' ? 'Whole home' : 'Level ' + unit.floor + ' · ' + unit.label;
+    revealInfo();
+    const villa = b.kind === 'villa';
+    const title = villa ? 'Whole home · ' + b.floorCount + (b.floorCount === 1 ? ' level' : ' levels')
+      : 'Level ' + unit.floor + ' · ' + unit.label;
+    const heading = element('h3', title);
+    heading.tabIndex = -1;
     const close = button('×','close',actions.closeInfo);
-    close.setAttribute('aria-label', isolated ? 'Close detail and restore view' : 'Close apartment information');
-    info.append(close, element('h3', title), element('p', b.name),
-      element('p', '≈ ' + Math.round(unit.areaM2) + ' m² estimated footprint'));
+    const closeLabel = isolated ? 'Close detail and restore view' : 'Close apartment information';
+    close.setAttribute('aria-label', closeLabel);
+    close.title = closeLabel;
+    const buildingName = b.label + (villa ? ' · Villa ' : ' · Block ') + b.block;
+    const facts = element('dl', null, 'unit-facts');
+    facts.append(element('dt', 'Modeled footprint'), element('dd', '≈ ' + Math.round(unit.areaM2) + ' m²'));
+    if (b.publishedPlate) {
+      const {type, bedrooms, area, url} = b.publishedPlate;
+      const series = element('dd');
+      const brochure = external(type, url);
+      brochure.setAttribute('aria-label', 'View ' + type + ' in the developer brochure');
+      series.append(brochure, document.createTextNode(' · ' + bedrooms + ' · ' + area));
+      facts.append(element('dt', 'Published series'), series);
+    }
+    info.append(close, element('p', buildingName, 'unit-building'), heading, facts);
     if (isolated) {
-      if (b.publishedPlate) {
-        const { type, bedrooms, area, url } = b.publishedPlate;
-        info.append(element('p', 'Typical ' + type + ' series · ' + bedrooms + ' · ' + area),
-          external('Published floor plan', url));
-      } else {
-        info.append(element('p', 'The model shows the full height of this home.'));
-      }
       close.focus({preventScroll:true});
     } else {
-      info.append(button('Inspect in 3D', 'action', actions.inspect));
+      info.append(button('View closer', 'action', actions.inspect));
+      if (keyboardSlot) heading.focus({preventScroll:true});
     }
   }
 
@@ -200,7 +224,7 @@ export function createPanel(actions) {
     },
     showFeature(raw) {
       hideInfo();
-      info.hidden = false;
+      revealInfo();
       const close = button('×', 'close', actions.closeInfo);
       close.setAttribute('aria-label','Close building information');
       const label = raw.label || raw.n || 'Mapped building';

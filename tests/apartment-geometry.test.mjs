@@ -10,27 +10,63 @@ const data = JSON.parse(readFileSync(new URL('../public/data/scene.json', import
 const inventory = createInventory(data);
 const fromAbove = ([east, north]) => new Raycaster(new Vector3(east, 1000, -north), new Vector3(0, -1, 0));
 
-test('ray picking follows the visible floor and isolation, including after returning to all floors', () => {
-  const overlay = createApartmentOverlay(new Scene());
+// Inspect the same draw range that Three.js sends to the GPU.
+function drawnHeights(scene, groupName) {
+  const mesh = scene.getObjectByName(groupName).children[0];
+  const positions = mesh.geometry.getAttribute('position');
+  const { start, count } = mesh.geometry.drawRange;
+  let min = Infinity, max = -Infinity;
+  for (let index = start; index < start + count; index++) {
+    const height = positions.getY(index);
+    min = Math.min(min, height);
+    max = Math.max(max, height);
+  }
+  return { min, max };
+}
+
+test('a floor cutaway retains the podium and lower floors and picks only the exposed apartments', () => {
+  const scene = new Scene();
+  const overlay = createApartmentOverlay(scene);
   const tower = inventory.find(b => b.kind === 'tower');
   overlay.showBuilding(tower);
   const firstFloor = tower.firstResidentialFloor;
-  const firstUnits = unitsOnFloor(tower, firstFloor);
+  const lower = unitsOnFloor(tower, firstFloor)[0];
+  const floor = firstFloor + 2;
+  const units = unitsOnFloor(tower, floor);
+  const [chosen, neighbor] = units;
   const topUnits = unitsOnFloor(tower, tower.floorCount);
-  assert.ok(firstUnits.length >= 2);
+  const sideRay = new Raycaster(new Vector3(
+    overlay.getBounds().min.x - 10, GROUND_Y + (lower.baseM + lower.topM) / 2, -lower.center[1],
+  ), new Vector3(1, 0, 0));
+  assert.equal(overlay.pick(sideRay)?.floor, firstFloor);
   for (const unit of topUnits) assert.equal(overlay.pick(fromAbove(unit.center))?.id, unit.id);
 
-  overlay.setFloor(firstFloor);
-  for (const unit of firstUnits) assert.equal(overlay.pick(fromAbove(unit.center))?.id, unit.id);
-  const [chosen, neighbor] = firstUnits;
-  overlay.setIsolatedUnit(chosen.id);
-  assert.ok(overlay.getBounds(chosen.id).containsPoint(new Vector3(
-    chosen.center[0], GROUND_Y + (chosen.baseM + chosen.topM) / 2, -chosen.center[1],
-  )));
-  assert.equal(overlay.pick(fromAbove(chosen.center))?.id, chosen.id);
-  assert.equal(overlay.pick(fromAbove(neighbor.center)), null);
-  overlay.setIsolatedUnit(null);
+  overlay.setFloor(floor);
+  const volumes = drawnHeights(scene, 'Apartment volumes');
+  const plates = drawnHeights(scene, 'Floor plates and podium');
+  assert.ok(Math.abs(volumes.min - overlay.getBounds(lower.id).min.y) < 1e-4);
+  assert.ok(Math.abs(volumes.max - overlay.getBounds(chosen.id).max.y) < 1e-4);
+  assert.ok(Math.abs(plates.min - GROUND_Y) < 1e-4);
+  assert.ok(plates.max > GROUND_Y + chosen.baseM && plates.max < volumes.max);
+  for (const unit of units) assert.equal(overlay.pick(fromAbove(unit.center))?.id, unit.id);
+  assert.equal(overlay.pick(sideRay), null);
+  const upward = new Raycaster(new Vector3(
+    chosen.center[0], GROUND_Y + chosen.baseM - 0.01, -chosen.center[1],
+  ), new Vector3(0, 1, 0));
+  assert.equal(overlay.pick(upward), null, 'the exposed floor slab blocks a ray from below');
+
+  overlay.setSelected(chosen.id);
+  assert.deepEqual(drawnHeights(scene, 'Apartment volumes'), volumes);
+  assert.deepEqual(drawnHeights(scene, 'Floor plates and podium'), plates);
   assert.equal(overlay.pick(fromAbove(neighbor.center))?.id, neighbor.id);
+
+  const shortenedRay = fromAbove(chosen.center);
+  const hitDistance = shortenedRay.ray.origin.y - overlay.getBounds(chosen.id).max.y;
+  shortenedRay.far = hitDistance - 0.05;
+  assert.equal(overlay.pick(shortenedRay), null, 'a nearer island building blocks the apartment');
+  shortenedRay.far = hitDistance + 0.05;
+  assert.equal(overlay.pick(shortenedRay)?.id, chosen.id);
+  overlay.setSelected(null);
   overlay.setFloor(null);
   assert.equal(overlay.pick(fromAbove(neighbor.center))?.id, topUnits[1].id);
   overlay.dispose();
@@ -51,7 +87,6 @@ test('changing buildings releases old meshes and a villa remains a single full-h
   assert.equal(overlay.pick(fromAbove(home.center))?.id, home.id);
   overlay.setSelected(home.id);
   overlay.setHovered(home.id);
-  overlay.setIsolatedUnit(home.id);
   overlay.clear();
   assert.equal(overlay.pick(fromAbove(home.center)), null);
   assert.equal(scene.children.length, 0);

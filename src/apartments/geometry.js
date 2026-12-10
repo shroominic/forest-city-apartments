@@ -1,12 +1,14 @@
-// Inspection scene uses the same (east, elevation, -north) metres as the island.
+// Apartment volumes use the island model’s (east, elevation, -north) coordinates.
 // Batch the units of one building and change draw ranges when a floor is selected.
 import * as THREE from 'three';
 import { GROUND_Y } from '../geo.js';
+import { hAt } from '../terrain.js';
 import { geom2d } from '../landmarks/kit.js';
 import { unitsOnFloor } from './inventory.js';
 
 const STACK_COLORS = ['#7ac9bc', '#b8ded0', '#8fb6c4', '#92cfc7', '#cbe4d3'].map(hex => new THREE.Color(hex));
-const SELECTED = new THREE.Color('#ffb85c');
+const SELECTED = new THREE.Color('#ffab39');
+const LOWER_FLOOR = new THREE.Color('#bbc9c6');
 const HOVERED = new THREE.Color('#69dfcf');
 const SLAB = new THREE.Color('#9baead');
 const PODIUM = new THREE.Color('#bec9c5');
@@ -111,8 +113,8 @@ export function createApartmentOverlay(scene) {
   const allPlates = [];
   const shellHits = [];
   const buildingBounds = new THREE.Box3();
-  let units = null, shell = null, visibleUnits = [];
-  let currentFloor = null, isolated = null, selected = null, hovered = null;
+  let units = null, shell = null, visibleCount = 0, cutFloor = null;
+  let selected = null, hovered = null;
 
   function clear() {
     units?.dispose();
@@ -122,18 +124,28 @@ export function createApartmentOverlay(scene) {
     floors.clear();
     byId.clear();
     buildingBounds.makeEmpty();
-    visibleUnits = [];
-    currentFloor = isolated = selected = hovered = null;
+    visibleCount = 0;
+    cutFloor = selected = hovered = null;
   }
 
-  function refreshView() {
+  function setFloor(nextFloor) {
     if (!units) return;
-    const single = byId.get(isolated);
-    const floor = floors.get(currentFloor);
-    visibleUnits = single ? [single] : floor ? floor.units : allUnits;
-    units.range(visibleUnits[0], visibleUnits.at(-1));
-    const plates = single ? [] : floor ? [floor.plate] : allPlates;
-    shell.range(plates[0], plates.at(-1));
+    if (nextFloor !== null && !floors.has(nextFloor)) return;
+    const previousFloor = cutFloor;
+    cutFloor = nextFloor;
+    const floor = floors.get(cutFloor);
+    visibleCount = floor?.unitCountThroughFloor ?? allUnits.length;
+    units.range(allUnits[0], allUnits[visibleCount - 1]);
+    shell.range(allPlates[0], floor?.plate ?? allPlates.at(-1));
+
+    // Lower floors give the cutaway depth. Only the exposed floor uses stack colors.
+    if (previousFloor !== cutFloor) {
+      for (const span of allUnits) {
+        const wasBelow = previousFloor !== null && span.unit.floor < previousFloor;
+        const nowBelow = cutFloor !== null && span.unit.floor < cutFloor;
+        if (wasBelow !== nowBelow) repaint(span.unit.id);
+      }
+    }
   }
 
   function showBuilding(building) {
@@ -142,7 +154,8 @@ export function createApartmentOverlay(scene) {
     const rawShell = { faces: [], edges: [], colors: [] };
     const templates = new Map();
     const plateTemplate = prismTemplate(building.rings);
-    const ground = GROUND_Y;
+    const basePoint = geom2d.ring(building.rings[0])[0];
+    const ground = GROUND_Y + hAt(basePoint.x, basePoint.y);
     const firstBase = ground + (building.firstResidentialFloor - 1) * building.floorHeightM;
     if (firstBase > ground) {
       const podium = appendPrism(rawShell, plateTemplate, ground, firstBase, PODIUM);
@@ -152,7 +165,7 @@ export function createApartmentOverlay(scene) {
     for (let floor = building.firstResidentialFloor; floor <= building.floorCount; floor++) {
       const records = unitsOnFloor(building, floor);
       if (!records.length) continue;
-      const level = { units: [], bounds: new THREE.Box3() };
+      const level = { bounds: new THREE.Box3() };
       const base = ground + records[0].baseM;
       level.plate = appendPrism(rawShell, plateTemplate, base, base + 0.12, SLAB);
       allPlates.push(level.plate);
@@ -163,10 +176,10 @@ export function createApartmentOverlay(scene) {
         const prism = appendPrism(rawUnits, templates.get(unit.rings), ground + unit.baseM + 0.13, ground + unit.topM - 0.06, baseColor);
         const span = { ...prism, unit, baseColor };
         byId.set(unit.id, span);
-        level.units.push(span);
         allUnits.push(span);
         level.bounds.union(span.bounds);
       }
+      level.unitCountThroughFloor = allUnits.length;
       floors.set(floor, level);
       buildingBounds.union(level.bounds);
     }
@@ -175,12 +188,15 @@ export function createApartmentOverlay(scene) {
     units.group.name = 'Apartment volumes';
     shell.group.name = 'Floor plates and podium';
     scene.add(shell.group, units.group);
-    refreshView();
+    setFloor(null);
   }
 
   function repaint(id) {
     const span = byId.get(id);
-    if (span) units.tint(span, id === selected ? SELECTED : id === hovered ? HOVERED : span.baseColor);
+    if (!span) return;
+    const below = cutFloor !== null && span.unit.floor < cutFloor;
+    const tint = below ? LOWER_FLOOR : id === selected ? SELECTED : id === hovered ? HOVERED : span.baseColor;
+    units.tint(span, tint);
   }
 
   // Ray/box rejection keeps hover cheap even with every floor visible. Test
@@ -191,7 +207,9 @@ export function createApartmentOverlay(scene) {
     const ray = raycaster.ray;
     const pos = units.mesh.geometry.getAttribute('position');
     let nearest = null, distance = raycaster.far;
-    for (const span of visibleUnits) {
+    // Lower volumes still occlude a ray from the side or below.
+    for (let index = 0; index < visibleCount; index++) {
+      const span = allUnits[index];
       if (!ray.intersectsBox(span.bounds)) continue;
       for (let i = span.start, end = i + span.count; i < end; i += 3) {
         a.fromBufferAttribute(pos, i);
@@ -205,6 +223,7 @@ export function createApartmentOverlay(scene) {
         }
       }
     }
+    if (cutFloor !== null && nearest?.floor !== cutFloor) return null;
     if (nearest && shell.group.visible) {
       shellHits.length = 0;
       raycaster.intersectObject(shell.mesh, false, shellHits);
@@ -214,17 +233,7 @@ export function createApartmentOverlay(scene) {
   }
 
   return {
-    showBuilding, pick, clear,
-    setFloor(floor) {
-      if (floor !== null && !floors.has(floor)) return;
-      currentFloor = floor;
-      isolated = null;
-      refreshView();
-    },
-    setIsolatedUnit(id) {
-      isolated = byId.has(id) ? id : null;
-      refreshView();
-    },
+    showBuilding, pick, clear, setFloor,
     setSelected(id) {
       if (id === selected) return;
       const old = selected;

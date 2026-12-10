@@ -219,6 +219,7 @@ export function buildBuildings(data, landmarks = { parts: new Map(), scenery: []
   g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3));
   g.setAttribute('aMeta', new THREE.Float32BufferAttribute(M, 4));
   g.setIndex(I);
+  const index = g.getIndex().setUsage(THREE.DynamicDrawUsage);
   g.computeBoundingSphere();
 
   const uniforms = { uNight: { value: 0 }, uDetail: { value: 1 } };
@@ -351,19 +352,22 @@ export function buildBuildings(data, landmarks = { parts: new Map(), scenery: []
   mesh.name = 'buildings';
   mesh.castShadow = true; mesh.receiveShadow = true;
 
+  let hiddenBuilding = null, savedIndices = null;
   const pickAt = (faceIndex) => {
     const i = faceIndex * 3;
     let lo = 0, hi = ranges.length - 1;
     while (lo <= hi) {
       const mid = (lo + hi) >> 1;
-      if (i < ranges[mid][0]) hi = mid - 1; else if (i > ranges[mid][1]) lo = mid + 1; else return ranges[mid][2];
+      if (i < ranges[mid][0]) hi = mid - 1;
+      else if (i > ranges[mid][1]) lo = mid + 1;
+      else return ranges[mid][2] === hiddenBuilding ? null : ranges[mid][2];
     }
     return null;
   };
   // ---- picking: slab-test every building box, then test triangles only for the boxes the ray enters,
   // nearest first. About 22k boxes take well under a millisecond, so one pick per frame is cheap.
   const BOX = Float32Array.from(boxes);
-  const posArr = g.getAttribute('position').array, idxArr = g.getIndex().array;
+  const posArr = g.getAttribute('position').array, idxArr = index.array;
   const va = new THREE.Vector3(), vb = new THREE.Vector3(), vc = new THREE.Vector3(), hitP = new THREE.Vector3();
   const candT = [], candI = [], order = [];
   /** Nearest building on the ray: { b, point, distance } or null. */
@@ -372,7 +376,7 @@ export function buildBuildings(data, landmarks = { parts: new Map(), scenery: []
     const ix = 1 / d.x, iy = 1 / d.y, iz = 1 / d.z;
     candT.length = candI.length = order.length = 0;
     for (let r = 0, j = 0; r < ranges.length; r++, j += 6) {
-      if (!ranges[r][2].isl) continue; // mainland buildings are scenery: no hover, no click
+      if (!ranges[r][2].isl || ranges[r][2] === hiddenBuilding) continue;
       let a = (BOX[j] - o.x) * ix, b = (BOX[j + 3] - o.x) * ix;
       let tmin = a < b ? a : b, tmax = a < b ? b : a;
       a = (BOX[j + 1] - o.y) * iy; b = (BOX[j + 4] - o.y) * iy;
@@ -430,8 +434,26 @@ export function buildBuildings(data, landmarks = { parts: new Map(), scenery: []
   let selected = null;
   const indexOf = new Map(ranges.map((r, i) => [r[2], i]));
   const topOf = (b) => Math.max(...(members.get(complexOf.get(b)) || [b]).map((m) => BOX[indexOf.get(m) * 6 + 4])); // roof height
+  const facades = new Map();
+  /** Borrow the exact world-space triangles for one raw block. The buildings layer
+   * owns this geometry and its shared vertex attributes. Callers must not dispose or edit it. */
+  const facadeGeometry = (b) => {
+    const range = rangeOf.get(b);
+    if (!range) return null;
+    if (!facades.has(b)) {
+      const geo = new THREE.BufferGeometry();
+      for (const [name, attribute] of Object.entries(g.attributes)) geo.setAttribute(name, attribute);
+      const original = b === hiddenBuilding ? savedIndices : idxArr.slice(range[0], range[1] + 1);
+      geo.setIndex(new THREE.BufferAttribute(original, 1));
+      const offset = indexOf.get(b) * 6;
+      geo.boundingBox = new THREE.Box3(new THREE.Vector3().fromArray(BOX, offset), new THREE.Vector3().fromArray(BOX, offset + 3));
+      geo.boundingSphere = geo.boundingBox.getBoundingSphere(new THREE.Sphere());
+      facades.set(b, geo);
+    }
+    return facades.get(b);
+  };
   const shapeOf = (b) => {
-    const list = members.get(complexOf.get(b)) || [b];
+    const list = (members.get(complexOf.get(b)) || [b]).filter(m => m !== hiddenBuilding);
     const parts = list.map((m) => rangeOf.get(m)).filter(Boolean);
     const arr = new Float32Array(parts.reduce((n, r) => n + (r[1] - r[0] + 1) * 3, 0));
     let j = 0;
@@ -448,6 +470,7 @@ export function buildBuildings(data, landmarks = { parts: new Map(), scenery: []
     return { geo, lines };
   };
   const select = (b) => {
+    if (b === hiddenBuilding) b = null;
     if (b === selected) return;
     selected = b;
     if (!b || !rangeOf.has(b)) { highlight.visible = false; return; }
@@ -458,11 +481,48 @@ export function buildBuildings(data, landmarks = { parts: new Map(), scenery: []
     if (lines) outline.geometry = lines;
     highlight.visible = true;
   };
+  /** Omit a single contiguous block in both the colour and shadow passes. */
+  const setHiddenBuilding = (b) => {
+    const next = rangeOf.has(b) ? b : null;
+    if (next === hiddenBuilding) return;
+    const previous = hiddenBuilding;
+    if (previous) {
+      const [first] = rangeOf.get(previous);
+      idxArr.set(savedIndices, first);
+      index.addUpdateRange(first, savedIndices.length);
+      savedIndices = null;
+    }
+    hiddenBuilding = next;
+    if (next) {
+      const [first, last] = rangeOf.get(next);
+      savedIndices = facades.get(next)?.index.array ?? idxArr.slice(first, last + 1);
+      idxArr.fill(idxArr[first], first, last + 1);
+      index.addUpdateRange(first, savedIndices.length);
+    }
+    index.needsUpdate = true;
+
+    // A cached complex highlight may include the changed block.
+    for (const changed of [previous, next]) {
+      for (const member of members.get(complexOf.get(changed)) || []) {
+        const shape = shapes.get(member);
+        shape?.geo.dispose();
+        shape?.lines?.dispose();
+        shapes.delete(member);
+      }
+    }
+    const active = selected;
+    select(null);
+    select(active);
+  };
   /** Nearest building on the ray. `b` stands for its complex, `part` is the block that was actually hit. */
   const pickWhole = (ray) => {
     const hit = pick(ray);
-    if (hit) { hit.part = hit.b; hit.b = lead.get(complexOf.get(hit.b)) || hit.b; }
+    if (hit) {
+      hit.part = hit.b;
+      const representative = lead.get(complexOf.get(hit.b));
+      if (representative && representative !== hiddenBuilding) hit.b = representative;
+    }
     return hit;
   };
-  return { mesh, uniforms, pickAt, pick: pickWhole, select, highlight, topOf, complexName, count: data.buildings.length };
+  return { mesh, uniforms, pickAt, pick: pickWhole, select, highlight, topOf, complexName, setHiddenBuilding, facadeGeometry, count: data.buildings.length };
 }

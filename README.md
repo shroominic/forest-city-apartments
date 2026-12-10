@@ -8,7 +8,9 @@ Explore the apartment towers and villas on Forest City Island 1 in Johor, Malays
 
 Select a building on the island, or search for a development and block in the directory. Drag to orbit, use the wheel or pinch to zoom, and use the right mouse button or two fingers to pan.
 
-Select a unit on a tower, or choose a level to see its floor plan. Each unit also has a button in the directory. **Inspect in 3D** isolates the selected unit. Close the card with **×** to return to the previous camera position and zoom. Select **All residential floors** to return to the tower, or **Island directory** to return to the island.
+Click a tower to zoom to its exterior. Click a window or balcony to highlight the apartment on the real façade. Its card shows the level, stack, modeled footprint and available published details. **View closer** moves the camera toward that apartment. Close the detail card with **×** to return to the previous position and zoom.
+
+For a cutaway, select a level under **Floor view**. The lower floors, podium and island stay in view. Select **Building exterior** to restore the façade, or **Island directory** to return to the island overview.
 
 ## What the model shows
 
