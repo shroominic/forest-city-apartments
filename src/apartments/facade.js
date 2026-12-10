@@ -32,6 +32,7 @@ export function createFacadeSelection(scene) {
     selected: { value: new THREE.Vector2(-1, -1) },
     hovered: { value: new THREE.Vector2(-1, -1) },
     wholeHome: { value: false },
+    lastResidentialFloor: { value: 0 },
   };
   const material = new THREE.ShaderMaterial({
     uniforms,
@@ -54,12 +55,13 @@ export function createFacadeSelection(scene) {
       uniform vec4 extent, levels;
       uniform vec2 selected, hovered;
       uniform bool wholeHome;
+      uniform float lastResidentialFloor;
       float stackAt(vec2 uv) { return floor(texture2D(plan, uv).r * 255.0 + 0.5); }
       void main() {
         vec2 uv = (vec2(site.x, -site.z) - extent.xy) / extent.zw;
         float story = (site.y - levels.x) / levels.y;
         float level = wholeHome ? 1.0 : min(levels.w, floor(story) + 1.0);
-        if (level < levels.z) discard;
+        if (level < levels.z || level > lastResidentialFloor) discard;
         float stack = stackAt(uv);
         vec2 cell = vec2(level, stack);
         bool hot = all(equal(cell, hovered));
@@ -90,6 +92,7 @@ export function createFacadeSelection(scene) {
     const extent = uniforms.extent.value.set(min.x - 1, -max.z - 1, max.x - min.x + 2, max.z - min.z + 2);
     const base = GROUND_Y + hAt(record.rings[0][0], record.rings[0][1]);
     uniforms.levels.value.set(base, record.floorHeightM, record.firstResidentialFloor, record.floorCount);
+    uniforms.lastResidentialFloor.value = record.lastResidentialFloor;
     uniforms.wholeHome.value = record.kind === 'villa';
     const stacks = unitsOnFloor(record, record.firstResidentialFloor);
     pixels = new Uint8Array(resolution * resolution);
@@ -127,7 +130,7 @@ export function createFacadeSelection(scene) {
       building.kind === 'villa'
         ? 1
         : Math.min(building.floorCount, Math.floor((point.y - level.x) / level.y) + 1);
-    if (floor < building.firstResidentialFloor) return null;
+    if (floor < building.firstResidentialFloor || floor > building.lastResidentialFloor) return null;
     const extent = uniforms.extent.value;
     const index = (f) => THREE.MathUtils.clamp(Math.floor(f * resolution), 0, resolution - 1);
     const col = index((point.x - extent.x) / extent.z),

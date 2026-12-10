@@ -1,6 +1,8 @@
 import { defineConfig } from 'vite';
 import fs from 'node:fs';
 import path from 'node:path';
+import { rentalDev } from './scripts/rental-dev.mjs';
+import { writeRentalInventory } from './scripts/build_rental_inventory.mjs';
 
 // Publish only the runtime files used by the island model.
 const mapAssets = ['_headers', 'data/scene.json', 'data/sdf_core.png', 'data/sdf_wide.png', 'data/terrain.bin', 'data/trees.bin'];
@@ -10,6 +12,7 @@ function islandAssets() {
     name: 'island-assets',
     apply: 'build',
     configResolved(value) { config = value; },
+    buildStart() { writeRentalInventory(); },
     writeBundle() {
       const output = path.resolve(config.root, config.build.outDir);
       fs.mkdirSync(path.join(output, 'data'), { recursive: true });
@@ -19,7 +22,7 @@ function islandAssets() {
 }
 
 export default defineConfig({
-  plugins: [islandAssets()],
+  plugins: [islandAssets(), rentalDev()],
   server: {
     port: 5183, strictPort: true, host: '127.0.0.1',
     fs: { deny: ['.env', '.env.*', '*.{crt,pem}', '**/.git/**', '**/private/**'] },

@@ -22,7 +22,7 @@ Buildings, facades, trees, water and other scenery in the 3D view are an illustr
 
 The apartment layer uses Island 1 footprints from © OpenStreetMap contributors, available under the [ODbL](https://www.openstreetmap.org/copyright). The [generated footprints](src/apartments/footprints.json) and [generator](scripts/build_apartment_plans.py) are available in this fork.
 
-Typical-floor counts, design series and reference sizes come from the 2017 Country Garden Pacificview Forest City floor-plan brochure. The [block records](src/apartments/published-plates.json) link to the source for each design. The [stack positions](src/apartments/stack-positions.json) locate the numbered apartments on the typical plans for Ataraxia Park.
+Typical-floor counts, design series and reference sizes come from the 2017 Country Garden Pacificview Forest City floor-plan brochure. The [block records](src/apartments/published-plates.json) link to the source for each design. The registered stack positions cover [Ataraxia Park](src/apartments/stack-positions.json), [Starview Bay](src/apartments/starview-stacks.json), [Regalia Park](src/apartments/regalia-stacks.json), and [Cerulean Bay and Nigella Park](src/apartments/coastal-stacks.json). The 3D interiors use room arrangements from Country Garden Pacificview’s floor-plan and luxury residence brochures. The source link for each typical interior is stored with its measured data. [Residence Floor Plans](https://forestcity-mm2h.com/wp-content/uploads/2026/08/Residence20Floor20Plans.pdf) · [Luxury Residence Brochure](https://forestcity-mm2h.com/wp-content/uploads/2026/08/Luxury20Residence20Brochure.pdf)
 
 ## Software
 

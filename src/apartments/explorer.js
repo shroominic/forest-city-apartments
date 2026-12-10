@@ -1,57 +1,61 @@
 import * as THREE from 'three';
-import { createInventory } from './inventory.js';
-import { createApartmentOverlay } from './geometry.js';
+import { createInventory, getUnit } from './inventory.js';
 import { createFacadeSelection } from './facade.js';
+import { createInterior } from './interior.js';
+import { roomNameAt } from './interior-room.js';
+import { fitInterior } from './interior-fit.js';
+import { getInteriorPlan } from './interior-catalog.js';
 import { createPanel } from './panel.js';
+import { createWaitlist } from './waitlist.js';
+import { getVerifiedApartmentNumber, rentalUnitLabel } from './unit-address.js';
 
 const $ = (id) => document.getElementById(id);
-const point = new THREE.Vector3();
+const buildingSlug = (b) => (b.label + '-' + b.block).toLowerCase().replace(/[^a-z0-9]+/g, '-');
 
 export function createExplorer({ data, scene, camera, controls, canvas, buildings, boundary, overview }) {
   const records = createInventory(data);
   const byId = new Map(records.map((b) => [b.id, b]));
-  const cutaway = new THREE.Group();
-  cutaway.name = 'Apartment cutaway';
-  cutaway.visible = false;
-  scene.add(cutaway);
-  const overlay = createApartmentOverlay(cutaway);
   const facade = createFacadeSelection(scene);
+  const interior = createInterior({ scene, buildings, data });
   const raycaster = new THREE.Raycaster();
   const pointer = new THREE.Vector2();
-
+  const tip = $('tooltip'),
+    marker = $('selection-label'),
+    back = $('back-to-map');
   let building = null,
-    floor = null,
     unit = null,
-    feature = null;
-  let islandPose = null,
-    towerPose = null,
-    detailPose = null;
-  const panel = createPanel({
-    building: openBuilding,
-    floor: openFloor,
-    unit: selectUnit,
-    inspect: inspectUnit,
-    closeInfo,
-    island: returnToIsland,
-  });
-  const capture = () => ({
-    position: camera.position.clone(),
-    target: controls.target.clone(),
-    zoom: camera.zoom,
-  });
+    islandPose = null,
+    exteriorPose = null,
+    interiorPlan = null,
+    interiorFit = null,
+    planRoot = null,
+    flight = null;
+  let facadeBounds = null,
+    markerAnchor = null,
+    keyboardBuilding = -1;
+  const panel = createPanel({ closeInfo, openInterior, waitlist: createWaitlist() });
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  canvas.tabIndex = 0;
+  canvas.setAttribute('role', 'application');
+  canvas.setAttribute(
+    'aria-label',
+    'Rental map. Use left and right arrows to choose a building, then press Enter. Inside a building, use the arrows to choose an apartment and floor. Press Tab to join its waitlist.',
+  );
+
   function restore(pose) {
-    controls.target.copy(pose.target);
     camera.position.copy(pose.position);
+    controls.target.copy(pose.target);
     camera.zoom = pose.zoom;
     camera.updateProjectionMatrix();
     controls.update();
     camera.updateMatrixWorld();
   }
+  const capture = () => ({
+    position: camera.position.clone(),
+    target: controls.target.clone(),
+    zoom: camera.zoom,
+  });
 
-  let flight = null,
-    facadeBounds = null,
-    unitPoint = null;
-  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   function stepCamera() {
     if (!flight) return;
     const t = Math.min(1, (performance.now() - flight.start) / 700);
@@ -61,84 +65,57 @@ export function createExplorer({ data, scene, camera, controls, canvas, building
     if (t === 1) flight = null;
   }
 
-  // Keep the current side of the building when moving closer to a facade hit.
-  // For directory and floor views, choose a clear approach among nearby bearings.
-  function fitBuilding(animate = false) {
-    const bounds = detailPose
-      ? overlay.getBounds(unit.id)
-      : floor == null
-      ? facadeBounds
-      : overlay.getFloorBounds(floor);
-    const target = detailPose && unitPoint ? unitPoint.clone() : bounds.getCenter(new THREE.Vector3());
-    const size = bounds.getSize(new THREE.Vector3());
-    const offset = camera.position.clone().sub(controls.target);
-    const angle = Math.atan2(offset.x, offset.z);
-    const elevation = floor == null ? 0.55 : 1.28;
-    let direction = new THREE.Vector3();
+  function fitBuilding(preferredBearing, animate) {
+    const target = facadeBounds.getCenter(new THREE.Vector3());
+    const radius = Math.max(facadeBounds.getSize(new THREE.Vector3()).length() / 2, 9);
     const halfFov = THREE.MathUtils.degToRad(camera.fov / 2);
-    const fitAngle = Math.min(halfFov, Math.atan(Math.tan(halfFov) * camera.aspect));
-    const radius = Math.max(size.length() / 2, detailPose ? Math.min(20, building.heightM * 0.2) : 9);
-    const fitDistance = (radius / Math.sin(fitAngle)) * (detailPose ? 1.35 : 1.12);
-    const distance = detailPose
-      ? Math.max(controls.minDistance, Math.min(fitDistance, camera.position.distanceTo(target) * 0.72))
-      : fitDistance;
-    if (detailPose && unitPoint) {
-      direction.subVectors(camera.position, unitPoint).normalize();
-    } else {
-      for (const turn of [0, 0.65, -0.65, 1.4, -1.4, Math.PI]) {
-        direction.set(
-          Math.sin(angle + turn) * Math.cos(elevation),
-          Math.sin(elevation),
-          Math.cos(angle + turn) * Math.cos(elevation),
-        );
-        const origin = target.clone().addScaledVector(direction, distance);
-        const hit = buildings.pick(new THREE.Ray(origin, direction.clone().negate()));
-        if (!hit || hit.part.id === building.id || hit.distance >= distance - 1) break;
-      }
+    const distance =
+      (radius * 1.12) / Math.sin(Math.min(halfFov, Math.atan(Math.tan(halfFov) * camera.aspect)));
+    const offset = camera.position.clone().sub(controls.target);
+    const bearing = preferredBearing ?? Math.atan2(offset.x, offset.z);
+    const direction = new THREE.Vector3();
+    for (const turn of [0, 0.65, -0.65, 1.4, -1.4, Math.PI]) {
+      direction.set(
+        Math.sin(bearing + turn) * Math.cos(0.55),
+        Math.sin(0.55),
+        Math.cos(bearing + turn) * Math.cos(0.55),
+      );
+      const origin = target.clone().addScaledVector(direction, distance);
+      const hit = buildings.pick(new THREE.Ray(origin, direction.clone().negate()));
+      if (!hit || hit.part.id === building.id || hit.distance >= distance - 1) break;
     }
     const to = { target, position: target.clone().addScaledVector(direction, distance), zoom: camera.zoom };
-    flight = null;
     if (animate && !reducedMotion.matches) flight = { start: performance.now(), from: capture(), to };
     else restore(to);
   }
-  const marker = $('selection-label');
-  const markerRay = new THREE.Ray();
-  const markerView = new THREE.Matrix4(),
-    markerProjection = new THREE.Matrix4();
-  let markerAnchor = null;
-  function syncMarker() {
+
+  const projected = new THREE.Vector3(),
+    markerRay = new THREE.Ray();
+  const lastCamera = new THREE.Matrix4(),
+    lastProjection = new THREE.Matrix4();
+  function mark(record, pointOnFacade = null) {
     markerAnchor = null;
     marker.hidden = true;
-    if (!building || floor != null || (unit && !unitPoint)) return;
+    if (!record || (unit && !pointOnFacade)) return;
     marker.toggleAttribute('data-unit', !!unit);
-    const heading = marker.firstElementChild,
-      sub = marker.lastElementChild;
-    if (unit) {
-      heading.textContent =
-        building.kind === 'villa' ? 'Whole home' : 'Level ' + unit.floor + ' · ' + unit.label;
-      sub.textContent = '';
-      markerAnchor = unitPoint.clone();
-    } else {
-      heading.textContent = building.label;
-      sub.textContent = (building.kind === 'villa' ? 'Villa ' : 'Block ') + building.block;
-      markerAnchor = facadeBounds.getCenter(new THREE.Vector3());
-      markerAnchor.y = facadeBounds.max.y + 1;
-    }
-    markerView.elements.fill(0);
+    marker.firstElementChild.textContent = unit ? rentalUnitLabel(unit, record) : record.label;
+    marker.lastElementChild.textContent = unit
+      ? ''
+      : (record.kind === 'villa' ? 'Villa ' : 'Block ') + record.block;
+    markerAnchor =
+      pointOnFacade ?? new THREE.Vector3(record.center[0], record.heightM + 4, -record.center[1]);
+    lastCamera.elements.fill(0);
   }
   function positionMarker() {
     if (
       !markerAnchor ||
-      (markerView.equals(camera.matrixWorld) && markerProjection.equals(camera.projectionMatrix))
+      (lastCamera.equals(camera.matrixWorld) && lastProjection.equals(camera.projectionMatrix))
     )
       return;
-    markerView.copy(camera.matrixWorld);
-    markerProjection.copy(camera.projectionMatrix);
-    point.copy(markerAnchor).project(camera);
-    const x = ((point.x + 1) * canvas.clientWidth) / 2,
-      y = ((1 - point.y) * canvas.clientHeight) / 2;
-    marker.hidden =
-      Math.abs(point.x) > 0.95 || point.z < -1 || point.z > 1 || y < 46 || y > canvas.clientHeight - 5;
+    lastCamera.copy(camera.matrixWorld);
+    lastProjection.copy(camera.projectionMatrix);
+    projected.copy(markerAnchor).project(camera);
+    marker.hidden = Math.abs(projected.x) > 0.94 || Math.abs(projected.y) > 0.89 || Math.abs(projected.z) > 1;
     if (marker.hidden) return;
     if (unit) {
       markerRay.origin.copy(camera.position);
@@ -149,182 +126,188 @@ export function createExplorer({ data, scene, camera, controls, canvas, building
         return;
       }
     }
+    const x = ((projected.x + 1) * canvas.clientWidth) / 2,
+      y = ((1 - projected.y) * canvas.clientHeight) / 2;
     marker.style.transform =
       'translate(' + Math.round(x) + 'px,' + Math.round(y - 13) + 'px) translate(-50%,-100%)';
   }
-  function setViewLabel() {
-    syncMarker();
-    $('view-label').textContent = !building
-      ? 'Island view'
-      : detailPose
-      ? building.name + ' / ' + unit.label
-      : floor != null
-      ? building.name + ' / Level ' + floor
-      : building.name + ' / Exterior';
+
+  function setHomeLink(home, inside = false) {
+    const url = new URL(location.href);
+    if (inside && home) url.searchParams.set('view', 'inside');
+    else url.searchParams.delete('view');
+    if (home) url.searchParams.set('home', home);
+    else url.searchParams.delete('home');
+    if (url.href !== location.href) history.replaceState(history.state, '', url);
   }
   function clearHover() {
-    $('tooltip').hidden = true;
+    tip.hidden = true;
     canvas.classList.remove('over');
     facade.hover(null);
-    overlay.setHovered(null);
-    buildings.select(feature);
+    buildings.select(null);
   }
-  function openBuilding(b) {
+  function openBuilding(record, linkedUnit = null) {
     flight = null;
     if (!building) islandPose = capture();
-    buildings.setHiddenBuilding(null);
-    building = b;
-    floor = unit = feature = detailPose = towerPose = unitPoint = null;
+    unit = null;
+    building = record;
     clearHover();
-    $('map-labels').hidden = true;
-    const geometry = buildings.facadeGeometry(data.buildings[b.sceneIndex]);
+    panel.hideInfo();
+    const geometry = buildings.facadeGeometry(data.buildings[record.sceneIndex]);
     facadeBounds = geometry.boundingBox;
-    facade.open(b, geometry);
-    cutaway.visible = false;
-    overlay.showBuilding(b);
+    facade.open(record, geometry);
     controls.minDistance = 3;
     controls.maxDistance = boundary.limits.maxDistance;
     controls.maxPolarAngle = Math.PI * 0.485;
+    back.hidden = false;
+    mark(record);
+    const bearing = linkedUnit
+      ? Math.atan2(linkedUnit.center[0] - record.center[0], record.center[1] - linkedUnit.center[1])
+      : undefined;
+    fitBuilding(bearing, !linkedUnit);
+    if (linkedUnit) selectUnit(linkedUnit);
+    else if (record.kind === 'villa') selectUnit(getUnit(record, 1, 1));
+    else setHomeLink(null);
+  }
+  function openLinkedHome() {
+    const params = new URL(location.href).searchParams;
+    const slug = params.get('home');
+    if (!slug) return;
+    const record = records.find((b) => slug.startsWith(buildingSlug(b) + '-'));
+    if (!record) return;
+    const number = slug.slice(buildingSlug(record).length + 1);
+    for (let floor = record.firstResidentialFloor; floor <= record.lastResidentialFloor; floor++) {
+      for (let stack = 1; stack <= record.unitsPerFloor; stack++) {
+        if (getVerifiedApartmentNumber(record.id + '/L' + floor + '/U' + stack) === number) {
+          openBuilding(record, getUnit(record, floor, stack));
+          if (params.get('view') === 'inside') openInterior(false);
+          return;
+        }
+      }
+    }
+  }
+  function selectUnit(next, hit = null) {
+    unit = next;
+    facade.select(next);
+    interiorPlan = getInteriorPlan(building, next);
+    interiorFit = interiorPlan && fitInterior(building, next, interiorPlan);
+    panel.showUnit(building, next, interiorFit ? interiorPlan : null);
+    mark(building, hit);
+    setHomeLink(next.apartmentNumber ? buildingSlug(building) + '-' + next.apartmentNumber : null);
+    tip.hidden = true;
+  }
+  function openInterior(animate = true) {
+    if (!unit || !interiorFit || exteriorPose) return;
+    flight = null;
+    const view = interior.open(building, unit, interiorPlan, interiorFit);
+    if (!view) return;
+    exteriorPose = { ...capture(), marker: markerAnchor?.clone() };
+    const { target, radius, bearing, planGroup } = view;
+    planRoot = planGroup;
+    clearHover();
+    facade.setVisible(false);
+    mark(null);
+    panel.showInside(true, animate);
+    const halfFov = THREE.MathUtils.degToRad(camera.fov / 2);
+    const halfSpan = Math.min(halfFov, Math.atan(Math.tan(halfFov) * camera.aspect));
+    const distance = Math.max(5, radius * 1.15 / Math.sin(halfSpan));
+    const elevation = THREE.MathUtils.degToRad(56);
+    const azimuth = bearing + THREE.MathUtils.degToRad(24);
+    const direction = new THREE.Vector3(Math.sin(azimuth) * Math.cos(elevation), Math.sin(elevation),
+      Math.cos(azimuth) * Math.cos(elevation));
+    const to = { target, position: target.clone().addScaledVector(direction, distance), zoom: camera.zoom };
+    controls.maxPolarAngle = Math.PI * 0.40;
+    if (animate && !reducedMotion.matches) flight = { start: performance.now(), from: capture(), to };
+    else restore(to);
+    if (unit.apartmentNumber) setHomeLink(buildingSlug(building) + '-' + unit.apartmentNumber, true);
+  }
+
+  function closeInterior() {
+    flight = null;
+    interior.close();
+    planRoot = null;
+    clearHover();
+    controls.maxPolarAngle = Math.PI * 0.485;
+    restore(exteriorPose);
+    mark(building, exteriorPose.marker);
+    exteriorPose = null;
+    facade.setVisible(true);
+    panel.showInside(false);
+    if (unit.apartmentNumber) setHomeLink(buildingSlug(building) + '-' + unit.apartmentNumber);
+  }
+
+  function closeInfo() {
+    if (exteriorPose) {
+      closeInterior();
+      return;
+    }
+    unit = null;
+    clearHover();
+    facade.select(null);
     panel.hideInfo();
-    panel.showBuilding(b);
-    setViewLabel();
-    fitBuilding(true);
+    mark(building);
+    setHomeLink(null);
   }
   function returnToIsland() {
     if (!building) return;
     flight = null;
-    building = floor = unit = unitPoint = detailPose = towerPose = feature = null;
+    if (exteriorPose) closeInterior();
+    building = null;
+    closeInfo();
     facade.clear();
-    overlay.clear();
-    cutaway.visible = false;
-    buildings.setHiddenBuilding(null);
-    clearHover();
     controls.minDistance = boundary.limits.minDistance;
     controls.maxDistance = boundary.limits.maxDistance;
     restore(islandPose);
     islandPose = null;
-    $('map-labels').hidden = false;
-    panel.showIsland();
-    setViewLabel();
+    back.hidden = true;
+    canvas.focus({ preventScroll: true });
   }
-  function exitDetail() {
-    flight = null;
-    if (!detailPose) return;
-    restore(detailPose);
-    detailPose = null;
-    setViewLabel();
-  }
-  function openFloor(next) {
-    if (!building) return;
-    exitDetail();
-    if (floor == null && next != null) towerPose = capture();
-    floor = next;
-    unit = unitPoint = feature = null;
-    facade.select(null);
-    facade.setVisible(floor == null);
-    buildings.setHiddenBuilding(floor == null ? null : data.buildings[building.sceneIndex]);
-    overlay.setSelected(null);
-    overlay.setFloor(floor);
-    cutaway.visible = floor != null;
-    clearHover();
-    panel.showFloor(building, floor);
-    panel.showUnit(building, null, false);
-    if (floor == null && towerPose) {
-      restore(towerPose);
-      towerPose = null;
-    } else fitBuilding();
-    setViewLabel();
-  }
-  function selectUnit(next, pointOnFacade = null) {
-    if (!next || !building || next.buildingId !== building.id) return;
-    if (detailPose && unit?.id === next.id) return;
-    flight = null;
-    unit = next;
-    unitPoint = pointOnFacade;
-    feature = null;
-    facade.select(next);
-    overlay.setSelected(next.id);
-    panel.showUnit(building, unit, !!detailPose);
-    setViewLabel();
-    $('tooltip').hidden = true;
-  }
-  function inspectUnit() {
-    if (!unit || detailPose) return;
-    detailPose = capture();
-    clearHover();
-    fitBuilding();
-    setViewLabel();
-    panel.showUnit(building, unit, true);
-  }
-  function closeInfo() {
-    exitDetail();
-    unit = unitPoint = feature = null;
-    facade.select(null);
-    overlay.setSelected(null);
-    clearHover();
-    if (building) panel.showUnit(building, null, false);
-    else panel.hideInfo();
-    syncMarker();
-  }
+  back.addEventListener('click', returnToIsland);
   function resetView() {
-    if (building) fitBuilding();
-    else {
-      const pose = overview();
-      restore({ target: new THREE.Vector3(...pose.tgt), position: new THREE.Vector3(...pose.pos), zoom: 1 });
-    }
+    const pose = overview();
+    restore({ target: new THREE.Vector3(...pose.tgt), position: new THREE.Vector3(...pose.pos), zoom: 1 });
   }
-  function zoom(factor) {
-    const offset = camera.position.clone().sub(controls.target);
-    const distance = THREE.MathUtils.clamp(
-      offset.length() * factor,
-      controls.minDistance,
-      controls.maxDistance,
-    );
-    camera.position.copy(controls.target).add(offset.setLength(distance));
-    controls.update();
-  }
-  $('reset-view').addEventListener('click', resetView);
-  $('zoom-in').addEventListener('click', () => zoom(0.75));
-  $('zoom-out').addEventListener('click', () => zoom(1 / 0.75));
 
-  function hitAt(x, y) {
+  function rayAt(x, y) {
     const rect = canvas.getBoundingClientRect();
     pointer.set(((x - rect.left) / rect.width) * 2 - 1, 1 - ((y - rect.top) / rect.height) * 2);
     camera.updateMatrixWorld();
     raycaster.setFromCamera(pointer, camera);
-    const nearby = buildings.pick(raycaster.ray);
-    const raw = nearby?.part || nearby?.b;
-    if (building && floor != null) {
-      raycaster.far = nearby?.distance ?? Infinity;
-      const hitUnit = overlay.pick(raycaster);
-      raycaster.far = Infinity;
-      if (hitUnit) return { unit: hitUnit };
-      // A click on a lower floor or the podium belongs to the active cutaway.
-      if (raycaster.ray.intersectsBox(overlay.getBounds())) return null;
-    } else if (building && raw?.id === building.id) {
-      const hitUnit = facade.unitAt(nearby.point);
-      return hitUnit ? { unit: hitUnit, point: nearby.point } : null;
+    return raycaster.ray;
+  }
+
+  const floorPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0));
+  const roomPoint = new THREE.Vector3();
+  function showRoomAt(x, y) {
+    if (!planRoot) return;
+    floorPlane.constant = -planRoot.getWorldPosition(roomPoint).y;
+    const point = rayAt(x, y).intersectPlane(floorPlane, roomPoint);
+    let room;
+    if (point) {
+      planRoot.worldToLocal(point);
+      room = roomNameAt(interiorPlan, point.x / interiorPlan.size[0] + 0.5, point.z / interiorPlan.size[1] + 0.5);
     }
-    return raw && boundary.isVisible(nearby.point) ? { raw } : null;
+    tip.hidden = !room;
+    if (room) positionTip(room, x, y);
+  }
+
+  function hitAt(x, y) {
+    const hit = buildings.pick(rayAt(x, y));
+    if (!hit || !boundary.isVisible(hit.point)) return null;
+    const raw = hit.part || hit.b;
+    if (!byId.has(raw.id)) return null;
+    if (raw.id === building?.id) {
+      const picked = facade.unitAt(hit.point);
+      return picked ? { unit: picked, point: hit.point } : null;
+    }
+    return { raw };
   }
   function chooseHit(x, y) {
+    if (exteriorPose) return showRoomAt(x, y);
     const hit = hitAt(x, y);
-    if (!hit) {
-      if (!detailPose) closeInfo();
-      return;
-    }
-    if (hit.unit) {
-      selectUnit(hit.unit, hit.point);
-      return;
-    }
-    const entry = byId.get(hit.raw.id);
-    if (entry) openBuilding(entry);
-    else {
-      closeInfo();
-      feature = hit.raw;
-      clearHover();
-      panel.showFeature(feature);
-    }
+    if (hit?.unit) selectUnit(hit.unit, hit.point);
+    else if (hit?.raw) openBuilding(byId.get(hit.raw.id));
+    else if (unit) closeInfo();
   }
 
   let press = null,
@@ -350,8 +333,10 @@ export function createExplorer({ data, scene, camera, controls, canvas, building
     pointers.delete(e.pointerId);
     press = null;
   });
-  canvas.addEventListener('pointerleave', () => {
+  canvas.addEventListener('pointerleave', (event) => {
     hover = null;
+    // A tap ends with pointerleave. Keep its room name until the next gesture.
+    if (event.pointerType === 'touch' && exteriorPose) return;
     clearHover();
   });
   controls.addEventListener('start', () => {
@@ -359,87 +344,68 @@ export function createExplorer({ data, scene, camera, controls, canvas, building
     hover = null;
     clearHover();
   });
-  window.addEventListener('keydown', (e) => {
-    if (e.key !== 'Escape' || e.defaultPrevented || $('sources-dialog').open) return;
-    if (e.target.tagName === 'SELECT' && (!CSS.supports('selector(:open)') || e.target.matches(':open')))
-      return;
-    if (unit || feature) closeInfo();
-    else if (floor != null) openFloor(null);
-    else if (building) returnToIsland();
-  });
 
-  // Pin a representative building from each named development. Every footprint is
-  // independently selectable on the island and through the searchable directory.
-  const representatives = new Map();
-  for (const b of records) if (!representatives.has(b.label)) representatives.set(b.label, b);
-  const tags = [...representatives.values()].map((b) => {
-    const node = document.createElement('button');
-    node.type = 'button';
-    node.className = 'map-tag';
-    node.textContent = b.label;
-    node.title = 'Open ' + b.name;
-    node.addEventListener('click', () => openBuilding(b));
-    $('map-labels').append(node);
-    return { node, position: new THREE.Vector3(b.center[0], b.heightM + 9, -b.center[1]) };
-  });
-  const lastMatrix = new THREE.Matrix4();
-  const lastProjection = new THREE.Matrix4();
-  function positionTags() {
-    if (lastMatrix.equals(camera.matrixWorld) && lastProjection.equals(camera.projectionMatrix)) return;
-    lastMatrix.copy(camera.matrixWorld);
-    lastProjection.copy(camera.projectionMatrix);
-    const w = canvas.clientWidth,
-      h = canvas.clientHeight,
-      placed = [];
-    for (const { node, position } of tags) {
-      point.copy(position).project(camera);
-      const x = ((point.x + 1) * w) / 2,
-        y = ((1 - point.y) * h) / 2;
-      const half = (node.textContent.length * 7 + 16) / 2;
-      const visible =
-        point.z >= -1 &&
-        point.z <= 1 &&
-        x > half &&
-        x < w - half &&
-        y > 45 &&
-        y < h - 22 &&
-        !placed.some((r) => Math.abs(r.x - x) < r.half + half + 4 && Math.abs(r.y - y) < 25);
-      node.hidden = !visible;
-      if (visible) {
-        node.style.transform =
-          'translate(' + Math.round(x) + 'px,' + Math.round(y) + 'px) translate(-50%,-100%)';
-        placed.push({ x, y, half });
+  window.addEventListener('keydown', (e) => {
+    if ($('waitlist-dialog').open || e.defaultPrevented) return;
+    if (e.key === 'Escape') {
+      if (unit) closeInfo();
+      else returnToIsland();
+      return;
+    }
+    if (e.target !== canvas || exteriorPose) return;
+    const arrows = ['ArrowLeft', 'ArrowRight', 'ArrowDown', 'ArrowUp'];
+    if (e.key === 'Enter') {
+      if (!building) openBuilding(records[Math.max(keyboardBuilding, 0)]);
+      else if (unit) document.querySelector('#info-card .rental-cta').click();
+      else selectUnit(getUnit(building, building.firstResidentialFloor, 1));
+      e.preventDefault();
+    } else if (arrows.includes(e.key)) {
+      e.preventDefault();
+      const step = e.key === 'ArrowLeft' || e.key === 'ArrowDown' ? -1 : 1;
+      if (!building) {
+        keyboardBuilding = (keyboardBuilding + step + records.length) % records.length;
+        const candidate = records[keyboardBuilding];
+        buildings.select(data.buildings[candidate.sceneIndex]);
+        mark(candidate);
+        canvas.setAttribute('aria-description', candidate.name);
+      } else {
+        const vertical = e.key === 'ArrowUp' || e.key === 'ArrowDown';
+        const floor = THREE.MathUtils.clamp(
+          (unit?.floor ?? building.firstResidentialFloor) + (vertical ? step : 0),
+          building.firstResidentialFloor,
+          building.lastResidentialFloor,
+        );
+        const stack =
+          (((unit?.number ?? (step > 0 ? 0 : 1)) - 1 + (vertical ? 0 : step) + building.unitsPerFloor) %
+            building.unitsPerFloor) +
+          1;
+        selectUnit(getUnit(building, floor, stack));
+        canvas.setAttribute('aria-description', rentalUnitLabel(unit, building));
       }
     }
-  }
+  });
+
   function update() {
-    if (!building) positionTags();
-    else positionMarker();
+    positionMarker();
     if (!hover) return;
     const { x, y } = hover;
     hover = null;
+    if (exteriorPose) return showRoomAt(x, y);
     const hit = hitAt(x, y);
-    const tip = $('tooltip');
     facade.hover(hit?.unit);
-    overlay.setHovered(hit?.unit?.id ?? null);
-    buildings.select(hit?.raw || feature);
+    buildings.select(hit?.raw || null);
     canvas.classList.toggle('over', !!hit);
-    tip.hidden = !hit || !!detailPose || (!!unit && unit.id === hit.unit?.id);
+    tip.hidden = !hit || (!!unit && unit.id === hit.unit?.id);
     if (!tip.hidden) {
-      tip.textContent = hit.unit
-        ? building.kind === 'villa'
-          ? 'Whole home'
-          : 'Level ' + hit.unit.floor + ' · ' + hit.unit.label
-        : byId.get(hit.raw.id)?.name || hit.raw.label || hit.raw.n || 'Mapped building';
-      const rect = canvas.getBoundingClientRect();
-      tip.style.transform =
-        'translate(' +
-        Math.max(2, Math.min(rect.width - tip.offsetWidth - 4, x - rect.left + 12)) +
-        'px,' +
-        Math.max(2, Math.min(rect.height - tip.offsetHeight - 4, y - rect.top + 12)) +
-        'px)';
+      positionTip(hit.unit ? rentalUnitLabel(hit.unit, building) : byId.get(hit.raw.id).name, x, y);
     }
   }
-  panel.ready(records);
-  return { update, stepCamera, isFocused: () => !!building, resetView };
+  function positionTip(label, x, y) {
+    tip.textContent = label;
+    const rect = canvas.getBoundingClientRect();
+    const left = THREE.MathUtils.clamp(x - rect.left + 12, 2, rect.width - tip.offsetWidth - 4);
+    const top = THREE.MathUtils.clamp(y - rect.top + 12, 2, rect.height - tip.offsetHeight - 4);
+    tip.style.transform = 'translate(' + left + 'px,' + top + 'px)';
+  }
+  return { update, stepCamera, isFocused: () => !!building, resetView, openLinkedHome };
 }

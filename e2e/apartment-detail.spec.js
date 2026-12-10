@@ -20,27 +20,6 @@ function distanceBetween(a, b) {
   return Math.hypot(...a.map((value, axis) => value - b[axis]));
 }
 
-async function orbit(page, touch) {
-  const bounds = await page.locator('#app canvas').boundingBox();
-  const x = Math.round(bounds.x + bounds.width * 0.4);
-  const y = Math.round(bounds.y + bounds.height * 0.32);
-  if (touch) {
-    // Playwright supports taps directly. Send a native drag through Chromium.
-    const session = await page.context().newCDPSession(page);
-    const send = (type, touchPoints) => session.send('Input.dispatchTouchEvent', { type, touchPoints });
-    await send('touchStart', [{ x, y }]);
-    await send('touchMove', [{ x: x + 20, y: y + 8 }]);
-    await send('touchMove', [{ x: x + 40, y: y + 16 }]);
-    await send('touchEnd', []);
-    await session.detach();
-  } else {
-    await page.mouse.move(x, y);
-    await page.mouse.down();
-    await page.mouse.move(x + 40, y + 16, { steps: 4 });
-    await page.mouse.up();
-  }
-}
-
 async function choosePoint(page, hasTouch, { x, y }) {
   if (hasTouch) await page.touchscreen.tap(x, y);
   else await page.mouse.click(x, y);
@@ -54,58 +33,18 @@ function expectSamePose(actual, expected) {
   expect(actual.zoom).toBe(expected.zoom);
 }
 
-test.beforeEach(async ({ page }) => {
-  await page.goto('/');
-  await expect(page.getByRole('searchbox', { name: 'Find a building' })).toBeEnabled({ timeout: 60_000 });
-});
+async function openMap(page, path = '/') {
+  await page.goto(path);
+  await page.waitForFunction(() => Boolean(window.fc?.scene), null, { timeout: 60_000 });
+  await expect(page.locator('#sidebar, #directory, #floor-select')).toHaveCount(0);
+}
 
 test.afterEach(async ({ page }) => {
   const shaderErrors = (await page.consoleMessages())
     .filter(message => message.type() === 'error' && message.text().includes('THREE.WebGLProgram'))
     .map(message => message.text());
   expect(shaderErrors, 'The exterior highlight shader must compile').toEqual([]);
-});
-
-test('closing an inspected apartment restores the floor camera after orbit', async ({ page, hasTouch }) => {
-  const search = page.getByRole('searchbox', { name: 'Find a building' });
-  await search.fill('Ataraxia Park 4');
-  await page.getByRole('button', { name: /^Ataraxia Park 4 · A,/ }).click();
-  await readPose(page);
-  await page.locator('#floor-select').selectOption({ index: 1 });
-
-  // Move away from the default floor pose. Returning to the default would be a regression.
-  const initialPose = await readPose(page);
-  await orbit(page, hasTouch);
-  const floorPose = await readPose(page);
-  expect(distanceBetween(floorPose.position, initialPose.position)).toBeGreaterThan(1);
-  const unitId = await page.locator('.slot').first().getAttribute('data-unit-id');
-  const point = await page.evaluate(async id => {
-    const { createInventory, unitsOnFloor } = await import('/src/apartments/inventory.js');
-    const { GROUND_Y } = await import('/src/geo.js');
-    const { hAt } = await import('/src/terrain.js');
-    const { camera, data, THREE } = window.fc;
-    const building = createInventory(data).find(record => record.id === id.split('/')[0]);
-    const level = Number(document.querySelector('#floor-select').value);
-    const unit = unitsOnFloor(building, level).find(record => record.id === id);
-    const ground = GROUND_Y + hAt(building.rings[0][0], building.rings[0][1]);
-    const roof = new THREE.Vector3(unit.center[0], ground + unit.topM, -unit.center[1]).project(camera);
-    const rect = document.querySelector('#app canvas').getBoundingClientRect();
-    return { x: rect.left + (1 + roof.x) * rect.width / 2, y: rect.top + (1 - roof.y) * rect.height / 2 };
-  }, unitId);
-  await choosePoint(page, hasTouch, point);
-  await expect(page.locator('.slot[aria-pressed="true"]')).toHaveAttribute('data-unit-id', unitId);
-
-  await page.getByRole('button', { name: 'View closer' }).click();
-  await expect(page.getByRole('button', { name: 'Close detail and restore view' })).toBeVisible();
-  const detailPose = await readPose(page);
-  expect(distanceBetween(detailPose.position, floorPose.position)).toBeGreaterThan(1);
-  await orbit(page, hasTouch);
-  expect(distanceBetween((await readPose(page)).position, detailPose.position)).toBeGreaterThan(1);
-  await page.getByRole('button', { name: 'Close detail and restore view' }).click();
-
-  await expect(page.locator('#info-card')).toBeHidden();
-  await expect(page.locator('#view-label')).toContainText('Level');
-  expectSamePose(await readPose(page), floorPose);
+  expect(await page.pageErrors()).toEqual([]);
 });
 
 // Project island towers, then check that the original renderer sees that block
@@ -184,11 +123,48 @@ function visibleIslandMeshes(page) {
   });
 }
 
-test('select apartments through original windows while the tower stays on the island', async ({ page, hasTouch }) => {
+async function openTower(page, hasTouch) {
+  const tower = await visibleTower(page);
+  await choosePoint(page, hasTouch, tower);
+  await page.waitForFunction(() => window.fc.scene.getObjectByName('Selectable apartment facade')?.visible);
+  await readPose(page);
+  return tower;
+}
+
+function facadeSelection(page) {
+  return page.evaluate(() => {
+    const { scene, buildings } = window.fc;
+    const facade = scene.getObjectByName('Selectable apartment facade');
+    return {
+      highlighted: facade.material.uniforms.selected.value.toArray(),
+      visible: facade.visible,
+      originalVertices: facade.geometry.getAttribute('position') === buildings.mesh.geometry.getAttribute('position'),
+    };
+  });
+}
+
+async function openWaitlist(page) {
+  await page.getByRole('button', { name: 'Join rental waitlist' }).click();
+  const dialog = page.locator('#waitlist-dialog');
+  await expect(page.getByRole('dialog', { name: 'Join rental waitlist' })).toBeVisible();
+  expect(await dialog.evaluate(node => node instanceof HTMLDialogElement && node.matches(':modal'))).toBe(true);
+  return dialog;
+}
+
+const waitlistEndpoint = '**/api/rental-waitlist';
+const unitId = (tower, apartment) => tower.id + '/L' + apartment.floor + '/U' + apartment.stack;
+
+test('select real windows on the map and join the waitlist for the selected apartment', async ({ page, hasTouch }) => {
+  const received = [];
+  await page.route(waitlistEndpoint, async route => {
+    received.push({ method: route.request().method(), body: route.request().postDataJSON() });
+    await route.fulfill({ json: { ok: true } });
+  });
+
+  await openMap(page);
   const island = await readPose(page);
   const environment = await visibleIslandMeshes(page);
   expect(environment.every(Boolean)).toBe(true);
-  const tower = await visibleTower(page);
   const flight = await page.evaluateHandle(() => {
     const frames = [];
     window.addEventListener('pointerup', () => {
@@ -201,40 +177,159 @@ test('select apartments through original windows while the tower stays on the is
     }, { once: true, capture: true });
     return frames;
   });
-  await choosePoint(page, hasTouch, tower);
-  await expect(page.locator('#building-panel h2')).toHaveText(tower.name);
+  const tower = await openTower(page, hasTouch);
   const exterior = await readPose(page);
   const frames = await flight.jsonValue();
   await flight.dispose();
   expect(frames.some(p => distanceBetween(p, island.position) > 1 && distanceBetween(p, exterior.position) > 1),
     'The camera renders an intermediate position during the zoom').toBe(true);
   expect(distanceBetween(exterior.position, exterior.target)).toBeLessThan(distanceBetween(island.position, island.target));
-  await expect(page.locator('#floor-select')).toHaveValue('all');
 
   const windows = await visibleWindows(page, tower.id);
-  for (const window of windows) {
-    await choosePoint(page, hasTouch, window);
-    await expect(page.locator('#info-card h3')).toContainText('Level ' + window.floor + ' ·');
-    await expect(page.locator('#info-card h3')).toContainText(String(window.stack).padStart(2, '0'));
-    const state = await page.evaluate(() => {
-      const { scene, buildings } = globalThis.fc;
-      const facade = scene.getObjectByName('Selectable apartment facade');
-      return {
-        highlighted: facade.material.uniforms.selected.value.toArray(),
-        facadeVisible: facade.visible,
-        originalVertices: facade.geometry.getAttribute('position') === buildings.mesh.geometry.getAttribute('position'),
-        cutaway: scene.getObjectByName('Apartment cutaway').visible,
-      };
+  for (const apartment of windows) {
+    await choosePoint(page, hasTouch, apartment);
+    const card = page.locator('#info-card');
+    await expect(card).toBeVisible();
+    await expect(card).toHaveAttribute('data-unit-id', unitId(tower, apartment));
+    await expect(card).toContainText('Level ' + apartment.floor);
+    expect(await facadeSelection(page)).toEqual({
+      highlighted: [apartment.floor, apartment.stack], visible: true, originalVertices: true,
     });
-    expect(state).toEqual({ highlighted: [window.floor, window.stack], facadeVisible: true, originalVertices: true, cutaway: false });
     expect(await visibleIslandMeshes(page)).toEqual(environment);
   }
+  const selected = windows.at(-1);
+  const expected = { unitId: unitId(tower, selected), email: 'renter@example.com' };
+  const beforeDialog = await readPose(page);
+  const dialog = await openWaitlist(page);
 
-  await page.getByRole('button', { name: 'View closer' }).click();
-  const detail = await readPose(page);
-  expect(distanceBetween(detail.position, exterior.position)).toBeGreaterThan(1);
-  expect(await visibleIslandMeshes(page)).toEqual(environment);
-  await page.getByRole('button', { name: 'Close detail and restore view' }).click();
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+  await expect(page.getByRole('button', { name: 'Join rental waitlist' })).toBeVisible();
+  expect((await facadeSelection(page)).highlighted).toEqual([selected.floor, selected.stack]);
+  expectSamePose(await readPose(page), beforeDialog);
+  expect(received).toHaveLength(0);
+
+  await openWaitlist(page);
+  await dialog.getByLabel('Email address').fill(expected.email);
+  await dialog.getByRole('button', { name: 'Join waitlist', exact: true }).click();
+  await expect(dialog.getByRole('heading', { name: 'You’re on the list' })).toBeVisible();
+  expect(received).toEqual([{ method: 'POST', body: expected }]);
+
+  await dialog.getByRole('button', { name: 'Done' }).click();
+  await expect(dialog).toBeHidden();
+  await expect(page.locator('#info-card')).toHaveAttribute('data-unit-id', expected.unitId);
+  expect((await facadeSelection(page)).highlighted).toEqual([selected.floor, selected.stack]);
+  await page.getByRole('button', { name: 'Close rental card' }).click();
   await expect(page.locator('#info-card')).toBeHidden();
-  expectSamePose(await readPose(page), exterior);
+  expectSamePose(await readPose(page), beforeDialog);
+});
+
+test('a pending signup prevents duplicate posts and a failed signup can be retried', async ({ page, hasTouch }) => {
+  const received = [];
+  let releaseResponse;
+  const pending = new Promise(resolve => { releaseResponse = resolve; });
+  await page.route(waitlistEndpoint, async route => {
+    received.push(route.request().postDataJSON());
+    if (received.length === 1) {
+      await pending;
+      await route.fulfill({ status: 503, json: { ok: false } });
+    } else {
+      await route.fulfill({ json: { ok: true } });
+    }
+  });
+
+  await openMap(page);
+  const tower = await openTower(page, hasTouch);
+  const [apartment] = await visibleWindows(page, tower.id);
+  await choosePoint(page, hasTouch, apartment);
+  const dialog = await openWaitlist(page);
+  const email = dialog.getByLabel('Email address');
+  const submit = dialog.locator('button[type="submit"]');
+  const expected = { unitId: unitId(tower, apartment), email: 'retry@example.com' };
+  await email.fill(expected.email);
+  await submit.click();
+  try {
+    await expect.poll(() => received.length).toBe(1);
+    await expect(submit).toBeDisabled();
+    await email.press('Enter');
+    expect(received).toEqual([expected]);
+  } finally {
+    releaseResponse();
+  }
+  await expect(dialog.getByRole('alert')).toContainText(/try again/i);
+  await expect(submit).toBeEnabled();
+  await expect(email).toHaveValue(expected.email);
+  await expect(dialog).toBeVisible();
+  await submit.click();
+  await expect(dialog.getByRole('heading', { name: 'You’re on the list' })).toBeVisible();
+  expect(received).toEqual([expected, expected]);
+});
+
+test('apartment 902 opens from its rental link and sends its verified unit ID', async ({ page }) => {
+  const bodies = [];
+  await page.route(waitlistEndpoint, async route => {
+    bodies.push(route.request().postDataJSON());
+    await route.fulfill({ json: { ok: true } });
+  });
+  await openMap(page, '/?home=regalia-park-f-902');
+  const card = page.locator('#info-card');
+  const expectedId = 'osm:w1218029941/L9/U4';
+  await expect(card).toHaveAttribute('data-unit-id', expectedId);
+  await expect(card).toContainText('Regalia Park');
+  await expect(card).toContainText('Block F');
+  await expect(card).toContainText('Apartment 902');
+  expect((await facadeSelection(page)).highlighted).toEqual([9, 4]);
+
+  const dialog = await openWaitlist(page);
+  await expect(dialog).toHaveAccessibleDescription(/Regalia Park.*Block F.*902/);
+  await dialog.getByLabel('Email address').fill('apartment902@example.com');
+  await dialog.getByRole('button', { name: 'Join waitlist', exact: true }).click();
+  await expect(dialog.getByRole('heading', { name: 'You’re on the list' })).toBeVisible();
+  expect(bodies).toEqual([{ email: 'apartment902@example.com', unitId: expectedId }]);
+});
+
+test('view inside 902 on the island and return to the same exterior camera', async ({ page, hasTouch }) => {
+  await openMap(page, '/?home=regalia-park-f-902');
+  const card = page.locator('#info-card');
+  const outside = await readPose(page);
+  const island = await visibleIslandMeshes(page);
+  await card.getByRole('button', { name: 'View inside' }).click();
+  const close = card.getByRole('button', { name: 'Close interior' });
+  await expect(close).toBeVisible();
+  await expect(card.getByRole('link', { name: /Y223 floor plan/ })).toHaveAttribute('href', /#page=/);
+  await expect(card).toHaveAttribute('data-unit-id', 'osm:w1218029941/L9/U4');
+  expect(await visibleIslandMeshes(page)).toEqual(island);
+  const inside = await readPose(page);
+  expect(distanceBetween(inside.position, inside.target)).toBeLessThan(distanceBetween(outside.position, outside.target));
+  expect(await page.evaluate(() => {
+    const { scene } = window.fc;
+    const cut = scene.getObjectByName('Apartment interior');
+    return !!cut?.visible && !!cut.getObjectByName('Cutaway facade') && !!cut.getObjectByName('Interior walls');
+  })).toBe(true);
+  const bedroom = await page.evaluate(async () => {
+    const { Y223: plan } = (await import('/src/apartments/interior-plans.json')).default;
+    const { scene, camera, THREE } = window.fc;
+    const room = plan.rooms.find(room => room.name === 'Primary bedroom');
+    const at = new THREE.Vector3((room.at[0] - .5) * plan.size[0], 0, (room.at[1] - .5) * plan.size[1]);
+    scene.getObjectByName('Published apartment plan').localToWorld(at).project(camera);
+    const rect = document.querySelector('#app canvas').getBoundingClientRect();
+    return { x: rect.left + (1 + at.x) * rect.width / 2, y: rect.top + (1 - at.y) * rect.height / 2 };
+  });
+  await choosePoint(page, hasTouch, bedroom);
+  await expect(page.locator('#tooltip')).toHaveText('Primary bedroom');
+  await expect(page.locator('#tooltip')).toBeVisible();
+  const dialog = await openWaitlist(page);
+  await expect(dialog).toHaveAccessibleDescription(/Block F.*902/);
+  await page.keyboard.press('Escape');
+  await expect(close).toBeVisible();
+  await close.click();
+  await expect(card.getByRole('button', { name: 'View inside' })).toBeVisible();
+  expectSamePose(await readPose(page), outside);
+  expect(await page.evaluate(() => !!window.fc.scene.getObjectByName('Apartment interior')?.visible)).toBe(false);
+  expect(await facadeSelection(page)).toEqual({ highlighted: [9, 4], visible: true, originalVertices: true });
+  expect(await visibleIslandMeshes(page)).toEqual(island);
+  await page.goto('/?home=regalia-park-f-902&view=inside');
+  await expect(close).toBeVisible({ timeout: 60000 });
+  await page.keyboard.press('Escape');
+  await expect(card.getByRole('button', { name: 'View inside' })).toBeVisible();
 });

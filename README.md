@@ -1,58 +1,59 @@
-# Forest City Apartment Explorer
+# Forest City rentals
 
-Explore the apartment towers and villas on Forest City Island 1 in Johor, Malaysia. This is a standalone fork of the [Nomads City 3D map](https://github.com/zucity/nomads-city).
+Select a tower on Forest City Island 1, then click an apartment on its exterior. Choose **View inside** to see a 3D cutaway of a published typical apartment. Point to a room, or tap it, to see its name. The island stays visible. Close the interior to return to the same camera position, or choose **Join rental waitlist** for that home. Visitors can also select an apartment with the keyboard.
 
-[Open the live apartment explorer](https://forest-city-apartments.shroominic.workers.dev/)
+[Open the rental map](https://forest-city-apartments.shroominic.workers.dev/) · [View inside Regalia Park F 902](https://forest-city-apartments.shroominic.workers.dev/?home=regalia-park-f-902&view=inside)
 
-## Explore
+## Coverage and source limits
 
-Select a building on the island, or search for a development and block in the directory. Drag to orbit, use the wheel or pinch to zoom, and use the right mouse button or two fingers to pan.
+The map includes 64 apartment towers and 234 villas. Each tower has a typical floor plan matched to a named block. The maps in Country Garden Pacificview’s October 2017 brochure show 747 numbered stacks. Those positions are aligned to OpenStreetMap building footprints. The boundaries between stacks are estimated.
 
-Click a tower to zoom to its exterior. Click a window or balcony to highlight the apartment on the real façade. Its card shows the level, stack, modeled footprint and available published details. **View closer** moves the camera toward that apartment. Close the detail card with **×** to return to the previous position and zoom.
+Regalia Park F has stack 01 in the northwest, 02 in the northeast, 03 in the southeast and 04 in the southwest. The site uses the user-confirmed address **Apartment 902** for the northeast apartment on level 9. Elsewhere the label gives the modeled level and typical stack. A door number requires evidence for that particular home.
 
-For a cutaway, select a level under **Floor view**. The lower floors, podium and island stay in view. Select **Building exterior** to restore the façade, or **Island directory** to return to the island overview.
+Most towers use level 3 as the first modeled residential level. Of the 298 included buildings, 287 have a mapped floor count and 11 use a model estimate. The island retains its original building heights. Nigella Park B has two documented standard floor ranges. Levels 4–28 have a four-bedroom example and levels 29–36 have a three-bedroom example, both about 422 m². The site offers units in this block only on those floors. A villa is one whole home. Three towers have a commercial map tag and a published residential plan, so their residential levels are uncertain.
 
-## What the model shows
+The 3D rooms follow the developer’s illustrated apartment layouts. The model preserves the traced door openings. Kitchens, balconies and furniture use the published example where available. The developer shows several variants and mirrored units. The model fits a representative layout into the selected apartment and orients it toward its exterior. The source linked on the rental card identifies the design. Individual walls, door numbering and furnishings require a floor-specific handover drawing or other as-built record. No complete public door schedule was found. Malaysia’s survey department describes the floor plans and strata schedule included in a certified survey. [JUPEM certified strata plans](https://www.jupem.gov.my/ms/carian/papar/post/757)
 
-The explorer covers 64 towers and 234 villas. Its 23,002 selectable homes are model instances. The highest modeled apartment level is 40 in Starview Bay and Nigella Park. A total of 287 buildings have a mapped floor count, and 11 use an estimate.
-
-- Each building links to the OpenStreetMap footprint and identifies its floor-count source. The explorer prefers a mapped count when it conflicts with the inherited scene. Other counts are estimates. The island scene keeps its original building heights.
-- A 2017 developer brochure gives typical floor plans for matched blocks. The explorer uses the published unit count for those blocks and displays the series name, bedroom description, and published size range. The brochure links in the building panel open the reference. A typical plan can differ from the rooms on a particular level.
-- The model assumes apartments start on level 3 in towers. All 27 Ataraxia towers use the printed stack numbers and positions from the brochure. The model fits the markers into each mapped footprint and estimates the boundaries between them. The other 37 towers use a modeled circulation strip and numbered cells. The displayed area is the horizontal area of the modeled polygon and can include common space. A villa is one selectable home across its full height.
-- Three footprints tagged commercial in the map have an apartment plan in the brochure. Their building panels explain the discrepancy. Buildings without evidence of housing, including Carnelian Tower, can be identified on the island. They have no assigned apartment inventory.
+The waitlist records interest in a selected home. Rental availability and prices require a listing from the owner.
 
 ## Run locally
 
-Use Node.js 22.12 or later and npm.
+Use Node.js 22.13 or later and npm.
 
 ```sh
 npm ci
 npm run dev
 ```
 
-Open http://localhost:5183. The production build uses the checked-in scene, apartment data and map assets.
+Open http://localhost:5183. Vite development and preview save waitlist requests in the git-ignored file `private/rental-waitlist.sqlite`. Run the tests and build from the repository root.
 
 ```sh
 npm test
 npm run build
-npm run preview
-```
-
-To test camera return in desktop and touch layouts, run the browser checks from the repository root. The test runner starts and stops its local web server.
-
-```sh
 npx playwright install chromium
 npm run test:e2e
 ```
 
-To rebuild the apartment footprints from the archived OpenStreetMap data and published plan counts, run the following from the repository root.
+## Reproduce the apartment data
+
+The [block records](src/apartments/published-plates.json) give the brochure URL. Download that PDF, then run the four registration scripts against it. Each script checks the source edition. The registration scripts document how the printed stack numbers were read and fitted to each tower. The footprint generator checks the marker counts, containment and overlaps.
 
 ```sh
+uv run scripts/register_apartment_stacks.py /path/to/brochure.pdf
+uv run scripts/register_regalia_stacks.py /path/to/brochure.pdf
+uv run scripts/register_starview_stacks.py /path/to/brochure.pdf
+uv run scripts/register_coastal_stacks.py /path/to/brochure.pdf
 uv run --python 3.12 --with shapely==2.2.0 scripts/build_apartment_plans.py
+node scripts/build_rental_inventory.mjs
 ```
 
-The generator writes `src/apartments/footprints.json`. The [block records](src/apartments/published-plates.json) link to the source brochure. To reproduce the numbered stack positions, download that PDF and run `uv run scripts/register_apartment_stacks.py /path/to/brochure.pdf` before the footprint generator. The [registration script](scripts/register_apartment_stacks.py) documents the orientation, fit and checks for each block. See [map credits and data licences](CREDITS.md).
+## Deployment and waitlist access
 
-## Deploy
+This fork deploys to the `forest-city-apartments` Cloudflare Worker. The production waitlist uses the `RENTAL_DB` D1 binding. An authenticated administrator can inspect `rental_waitlist` in the Cloudflare D1 console. The public endpoint accepts an email and a unit ID. Repeated requests for the same email and home create one entry.
 
-With Wrangler installed and authenticated to the target Cloudflare account, run `npm run deploy`. The configuration publishes static assets to the separate `forest-city-apartments` Worker on `workers.dev`.
+```sh
+wrangler d1 execute RENTAL_DB --remote --file worker/rental-schema.sql
+npm run deploy
+```
+
+This project is a fork of the [Nomads City 3D map](https://github.com/zucity/nomads-city). See [credits and licences](CREDITS.md).

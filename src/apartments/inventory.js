@@ -2,6 +2,7 @@
 // baseM and topM are metres above the model island platform (GROUND_Y).
 import footprints from './footprints.json' with { type: 'json' };
 import { getDevelopmentEvidence, getPublishedPlate } from './sources.js';
+import { getVerifiedApartmentNumber, getUnitPositionLabel } from './unit-address.js';
 
 const MODEL_STOREY_HEIGHT_M = 3.2;
 
@@ -29,7 +30,9 @@ export function createInventory(sceneData) {
     const mappedFloors = record.mappedFloors ?? null;
     const sceneFloors = sceneBuilding.lv ?? null;
     const floorCount = mappedFloors ?? sceneFloors ?? Math.max(1, Math.round(sceneBuilding.h / MODEL_STOREY_HEIGHT_M));
-    const firstResidentialFloor = villa ? 1 : Math.min(3, floorCount);
+    const standardFloors = publishedPlate?.standardFloors;
+    const firstResidentialFloor = standardFloors?.[0].first ?? (villa ? 1 : Math.min(3, floorCount));
+    const lastResidentialFloor = standardFloors?.at(-1).last ?? (villa ? 1 : floorCount);
     const unitsPerFloor = villa ? 1 : record.plate.length;
     const sourceUrl = 'https://www.openstreetmap.org/way/' + sceneBuilding.id.slice('osm:w'.length);
     const floorSource = floorBasis(mappedFloors, sceneFloors, floorCount);
@@ -52,9 +55,11 @@ export function createInventory(sceneData) {
       mappedFloors,
       sceneFloors,
       firstResidentialFloor,
+      lastResidentialFloor,
       floorHeightM: sceneBuilding.h / floorCount,
       unitsPerFloor,
-      unitCount: villa ? 1 : unitsPerFloor * (floorCount - firstResidentialFloor + 1),
+      stackOrder: record.stackOrder,
+      unitCount: unitsPerFloor * (lastResidentialFloor - firstResidentialFloor + 1),
       center: record.center,
       rings: sceneBuilding.r,
       areaM2: record.areaM2,
@@ -79,14 +84,18 @@ export function createInventory(sceneData) {
 
 function makeUnit(building, floor, number, slot) {
   const villa = building.kind === 'villa';
-  const modelNumber = String(number).padStart(2, '0');
-  const brochureStack = building.placementSource === 'brochure-markers' ? modelNumber : null;
+  const printedNumber = building.stackOrder?.[number - 1] ?? number;
+  const brochureStack = building.placementSource === 'brochure-markers' ? String(printedNumber).padStart(2, '0') : null;
+  const id = `${building.id}/L${floor}/U${number}`;
+  const apartmentNumber = getVerifiedApartmentNumber(id);
   return {
-    id: `${building.id}/L${floor}/U${number}`,
+    id,
     buildingId: building.id,
     number,
     floor,
-    label: villa ? 'Whole home' : brochureStack ? `Plan stack ${brochureStack}` : `Model unit ${modelNumber}`,
+    label: getUnitPositionLabel(id, printedNumber, building.placementSource),
+    apartmentNumber,
+    standardPlan: building.publishedPlate?.standardFloors?.find(range => floor >= range.first && floor <= range.last),
     brochureStack,
     areaM2: slot.areaM2,
     rings: slot.rings,
@@ -98,7 +107,7 @@ function makeUnit(building, floor, number, slot) {
 
 /** One unit per modeled stack on the given level; one whole home for a villa. */
 export function unitsOnFloor(building, floor) {
-  if (!Number.isInteger(floor) || floor < building.firstResidentialFloor || floor > building.floorCount) return [];
+  if (!Number.isInteger(floor) || floor < building.firstResidentialFloor || floor > building.lastResidentialFloor) return [];
   if (building.kind === 'villa') return floor === 1 ? [makeUnit(building, floor, 1, building)] : [];
   return footprints[building.id].plate.map((slot, i) => makeUnit(building, floor, i + 1, slot));
 }

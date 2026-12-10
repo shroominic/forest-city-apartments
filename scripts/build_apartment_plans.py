@@ -19,6 +19,9 @@ ROOT = Path(__file__).resolve().parents[1]
 TARGET_UNIT_AREA_M2 = 92
 MIN_UNIT_AREA_M2 = 32
 CORRIDOR_HALF_WIDTH_M = 1
+# Stable model slots U1–U4 in Regalia F run SW, SE, NW, NE. Keep the
+# confirmed U4 apartment and its waitlist at the same physical corner.
+PRINTED_STACK_BY_SLOT = {"osm:w1218029941": [4, 3, 1, 2]}
 
 
 def polygons(shape):
@@ -146,7 +149,12 @@ def build():
     scene = json.loads((ROOT / "public/data/scene.json").read_text())
     osm = json.loads((ROOT / "data/raw/osm/osm.json").read_text())
     published = json.loads((ROOT / "src/apartments/published-plates.json").read_text())
-    positions = json.loads((ROOT / "src/apartments/stack-positions.json").read_text())
+    positions = {}
+    for filename in ("stack-positions.json", "regalia-stacks.json", "coastal-stacks.json", "starview-stacks.json"):
+        source = json.loads((ROOT / "src/apartments" / filename).read_text())
+        if source.keys() & positions.keys():
+            raise ValueError(f"Duplicate tower registration in {filename}")
+        positions.update(source)
     if positions.keys() - published.keys():
         raise ValueError("Registered apartment positions require a block-matched published plan")
     ways = {e["id"]: e.get("tags", {}) for e in osm["elements"] if e["type"] == "way"}
@@ -173,6 +181,12 @@ def build():
             else:
                 if len(markers) != planned_count:
                     raise ValueError(f"Published count and marker count disagree for {b['id']}")
+                stack_order = PRINTED_STACK_BY_SLOT.get(b["id"])
+                if stack_order:
+                    if sorted(stack_order) != list(range(1, planned_count + 1)):
+                        raise ValueError(f"Invalid printed stack order for {b['id']}")
+                    markers = [markers[n - 1] for n in stack_order]
+                    record["stackOrder"] = stack_order
                 plate = plate_from_markers(footprint, markers)
                 record["registeredMarkers"] = True
             if planned_count is not None and len(plate) != planned_count:

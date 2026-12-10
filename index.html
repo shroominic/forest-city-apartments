@@ -4,52 +4,37 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="theme-color" content="#123d3c">
-    <title>Forest City Apartment Explorer · nomads.city</title>
+    <title>Forest City rentals · nomads.city</title>
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23123d3c'/%3E%3Cpath d='m6 21 10-5 10 5-10 5zM6 16l10-5 10 5-10 5zM6 11l10-5 10 5-10 5z' fill='%23c0e2cd' stroke='%23123d3c'/%3E%3C/svg%3E">
     <link rel="stylesheet" href="/src/apartments/explorer.css">
   </head>
   <body>
     <header class="masthead">
       <a href="https://nomads.city" class="brand-link">nomads.city</a>
-      <span class="mast-divider" aria-hidden="true"></span><h1>Apartment explorer</h1>
-      <span class="site-location">Forest City, Johor</span>
+      <span class="mast-divider" aria-hidden="true">/</span><h1>Forest City rentals</h1>
+      <button id="back-to-map" type="button" aria-label="Back to island" hidden>← Map</button>
     </header>
     <main>
-      <aside id="sidebar" aria-label="Building and apartment selection">
-        <section id="directory">
-          <h2>Building directory</h2>
-          <p class="intro">Select a residential building on the island or find one below.</p>
-          <label for="search">Find a building</label>
-          <input id="search" type="search" placeholder="Development or block" autocomplete="off" disabled>
-          <p id="results-count" class="meta" role="status"></p>
-          <div id="results"></div>
-        </section>
-        <section id="building-panel" hidden></section>
-        <footer><button id="sources-open" type="button">Map sources</button></footer>
-      </aside>
-      <section id="viewport" aria-label="Interactive 3D view">
-        <div id="app"></div><div id="map-labels"></div>
+      <section id="viewport" aria-label="Rental map">
+        <div id="app"></div>
         <div id="selection-label" aria-hidden="true" hidden><strong></strong><span></span></div>
-        <div id="view-label">Island view</div>
-        <div id="view-tools" hidden>
-          <button type="button" id="reset-view" title="Fit view" aria-label="Fit view">⛶</button>
-          <button type="button" id="zoom-in" title="Zoom in" aria-label="Zoom in">+</button>
-          <button type="button" id="zoom-out" title="Zoom out" aria-label="Zoom out">−</button>
-        </div>
-        <div id="tooltip" hidden></div>
-        <section id="info-card" aria-label="Selection details" hidden></section>
-        <div id="help"><span class="desktop-help">Drag to orbit · Scroll to zoom</span><span class="touch-help">Drag to orbit · Pinch to zoom</span></div>
+        <div id="tooltip" aria-hidden="true" hidden></div>
+        <section id="info-card" aria-label="Selected home" hidden></section>
         <a class="attribution" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors</a>
-        <div id="loading"><strong>Forest City</strong><span id="loadingText" role="status">Loading the island model…</span><div class="bar"><i></i></div></div>
+        <div id="loading"><span id="loadingText" role="status">Loading the island…</span><div class="bar"><i></i></div></div>
       </section>
     </main>
-    <dialog id="sources-dialog" aria-labelledby="sources-title">
-      <button type="button" id="sources-close" class="close" aria-label="Close map sources">×</button>
-      <h2 id="sources-title">Map sources</h2>
-      <p>Building footprints and mapped floor counts come from OpenStreetMap and the Forest City scene. Each building record explains its floor count and links to its source.</p>
-      <p>The developer brochure gives the number of apartments on a typical floor of each tower. A building panel identifies any unit positions taken from the numbered plan. Other positions and numbers are assigned by the model. All apartment boundaries and areas are estimates. Tower models assume housing starts on level 3.</p>
-      <p>Apartment models reach level 40 in Starview Bay and Nigella Park. The tallest building in the island scene is Carnelian Tower at 180 m. Its residential floor schedule is unknown.</p>
-      <p>The island also uses Overture Maps, GLO-30 elevation, ESA WorldCover and other open datasets. <a href="https://github.com/shroominic/forest-city-apartments/blob/main/CREDITS.md" target="_blank" rel="noopener noreferrer">Full map credits</a></p>
+    <dialog id="waitlist-dialog" aria-labelledby="waitlist-title" aria-describedby="waitlist-unit">
+      <button type="button" id="waitlist-close" class="close" aria-label="Close waitlist">×</button>
+      <h2 id="waitlist-title">Join rental waitlist</h2>
+      <p id="waitlist-unit"></p>
+      <form id="waitlist-form">
+        <label for="waitlist-email">Email address</label>
+        <input id="waitlist-email" name="email" type="email" autocomplete="email" inputmode="email" maxlength="254" required>
+        <p id="waitlist-error" role="alert"></p>
+        <button type="submit">Join waitlist</button>
+      </form>
+      <button id="waitlist-done" type="button" hidden>Done</button>
     </dialog>
     <script type="module" src="/src/main.js"></script>
   </body>

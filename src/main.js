@@ -177,9 +177,9 @@ async function boot() {
   explorer = createExplorer({ data, scene, camera, controls, canvas: renderer.domElement, buildings, boundary, overview: boundary.overview });
   explorer.resetView();
   boundary.clampCamera();
+  explorer.openLinkedHome();
   progress(100);
   $('#loading').hidden = true;
-  $('#view-tools').hidden = false;
   if (import.meta.env.DEV) window.fc = { data, scene, buildings, camera, controls, explorer, THREE };
 }
 
