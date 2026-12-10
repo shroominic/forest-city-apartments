@@ -1,5 +1,5 @@
 {
-  "name": "forest-city-3d",
+  "name": "forest-city-apartments",
   "private": true,
   "version": "0.1.0",
   "type": "module",
@@ -10,7 +10,8 @@
     "data": "uv run --python 3.12 --with shapely --with numpy --with pillow --with scipy scripts/build_scene.py",
     "deploy": "vite build && wrangler deploy",
     "worker": "vite build && wrangler dev --port 8799 --local-upstream localhost:8799",
-    "media": "uv run --python 3.12 --with pillow scripts/make_media.py && node scripts/make_flightmap.mjs"
+    "media": "uv run --python 3.12 --with pillow scripts/make_media.py && node scripts/make_flightmap.mjs",
+    "test": "node --test tests/*.test.mjs"
   },
   "dependencies": {
     "three": "^0.187.0"

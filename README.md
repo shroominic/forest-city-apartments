@@ -1,98 +1,49 @@
-# nomads.city 3D map
+# Forest City Apartment Explorer
 
-three.js map of the main island of Forest City (Johor, Malaysia). Soft clouds hide everything beyond it.
+Explore the apartment towers and villas on Forest City Island 1 in Johor, Malaysia. This is a standalone fork of the [Nomads City 3D map](https://github.com/zucity/nomads-city).
 
-## Run
+[Open the live apartment explorer](https://forest-city-apartments.shroominic.workers.dev/)
 
-```bash
-npm install
-npm run dev        # http://localhost:5183
-npm run build      # dist/
+## Explore
+
+Select a building on the island, or search for a development and block in the directory. Drag to orbit, use the wheel or pinch to zoom, and use the right mouse button or two fingers to pan.
+
+Select a unit on a tower, or choose a level to see its floor plan. Each unit also has a button in the directory. **Inspect in 3D** isolates the selected unit. Close the card with **×** to return to the previous camera position and zoom. Select **All residential floors** to return to the tower, or **Island directory** to return to the island.
+
+## What the model shows
+
+The explorer covers 64 towers and 234 villas. Its 23,030 selectable homes are model instances. The highest modeled apartment level is 40 in Starview Bay and Nigella Park. A total of 287 buildings have a mapped floor count, and 11 use an estimate.
+
+- Each building links to the OpenStreetMap footprint and identifies its floor-count source. The explorer prefers a mapped count when it conflicts with the inherited scene. Other counts are estimates. The island scene keeps its original building heights.
+- A 2017 developer brochure gives typical floor plans for matched blocks. The explorer uses the published unit count for those blocks and displays the series name, bedroom description, and published size range. The brochure links in the building panel open the reference. A typical plan can differ from the rooms on a particular level.
+- The model assumes apartments start on level 3 in towers. For each floor, it divides the footprint around a shared circulation strip. Unit boundaries, positions, areas and numbers are illustrative. The displayed area is the horizontal area of the modeled polygon. A villa is one selectable home across its full height.
+- Three footprints tagged commercial in the map have an apartment plan in the brochure. Their building panels explain the discrepancy. Buildings without evidence of housing, including Carnelian Tower, can be identified on the island. They have no assigned apartment inventory.
+
+## Run locally
+
+Use Node.js 22.12 or later and npm.
+
+```sh
+npm ci
+npm run dev
 ```
 
-- The map shows five tags (Transportation Hub A, Longevity Clinic B4, ZuForestCity B, Coworking A1, Gym & Wellness on
-  the lower half of the Marina Hotel). Hover or tap a building for its name and block. Tags are set in
-  `scripts/build_scene.py`.
-- Pitch and place popups: wording, facts and photo choices are in `src/pitch.js`.
-- Photos: `npm run media` (`scripts/make_media.py`, `scripts/make_flightmap.mjs`). The source photos and videos are
-  not in the repository; crops, blurs and clip times are in `scripts/make_media.py`. Check each new picture for
-  faces, signs and number plates before you publish.
-- WhatsApp invitation: update both direct links in `index.html`. The pitch and place popups reuse the bottom link.
-- Rebuild the scene data: `npm run data`.
-- Dev server only: `?lm=<id>` loads single landmark models (`src/landmarks/README.md`), `?look=plain` turns the
-  visual style off, and `window.fc` gives the scene to the browser console. `?lang=en` or `?lang=zh` works everywhere.
+Open http://localhost:5183. The production build uses the checked-in scene, apartment data and map assets.
 
-## Live site (Cloudflare Worker `nomads-city`, https://nomads.city)
-
-```bash
-npm run deploy
+```sh
+npm test
+npm run build
+npm run preview
 ```
 
-Sign-up emails are in the D1 database `nomads-waitlist`. They are personal data: keep exports private.
+To rebuild the apartment footprints from the archived OpenStreetMap data and published plan counts, run the following from the repository root.
 
-```bash
-npx wrangler d1 execute nomads-waitlist --remote --command "SELECT * FROM signups ORDER BY created_at DESC"
+```sh
+uv run --python 3.12 --with shapely==2.2.0 scripts/build_apartment_plans.py
 ```
 
-Delete one address on request:
+The generator writes `src/apartments/footprints.json`. The linked plan records are in `src/apartments/published-plates.json`. See [map credits and data licences](CREDITS.md).
 
-```bash
-npx wrangler d1 execute nomads-waitlist --remote --command "DELETE FROM signups WHERE email='name@example.com'"
-```
+## Deploy
 
-Telegram alert: each new address is sent to one Telegram chat, with the total. To connect it (or to change the
-bot or chat), run the script yourself; it asks for the bot token and stores both values as Worker secrets:
-
-```bash
-bash scripts/telegram_setup.sh
-```
-
-To stop the alerts: `npx wrangler secret delete TELEGRAM_BOT_TOKEN`.
-
-## Labels
-
-- Block letters: some come from OpenStreetMap addresses, most (mainly villas) are assigned by
-  `scripts/build_scene.py`. "North Court" and the "Pavilion" names are made up.
-- "Longevity Clinic" is the Google Maps place "Klinik 1 Hope Forest City", put on Starview Bay block B4.
-
-## Layout
-
-| Path | Content |
-|---|---|
-| `src/` | three.js app |
-| `src/landmarks/` | hand-made models of the main buildings |
-| `public/` | data and pictures the app loads |
-| `worker/` | Cloudflare Worker: static files and the sign-up endpoint |
-| `scripts/` | data and picture build |
-| `data/`, `attempts/*/out/` | inputs of the data build (OpenStreetMap dump, building heights, terrain, photos) |
-
-## Accuracy
-
-- Footprints and roads are map data. Positions are good to a few metres where OpenStreetMap is current.
-- Only the Carnelian Tower has a published height (180 m, developer figure). Other tower heights come from
-  OpenStreetMap floor counts and research estimates. Low buildings use model heights or defaults.
-- The island is a flat platform: no open elevation model includes it.
-- The sea floor is not surveyed.
-- Facades, trees and lamps are procedural.
-
-## Sources and licences
-
-- © OpenStreetMap contributors (ODbL)
-- Overture Maps Foundation, Microsoft and Esri Community Maps building footprints
-- Google Open Buildings v3 and Open Buildings 2.5D Temporal (CC BY 4.0)
-- 3D-GloBFP, Che et al. 2024 (CC BY 4.0)
-- Copernicus DEM GLO-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under
-  COPERNICUS by the European Union and ESA
-- Contains modified Copernicus Sentinel data 2025-2026
-- © ESA WorldCover 2021 (CC BY 4.0); canopy height: Meta and World Resources Institute (CC BY 4.0)
-- Bathymetry: NOAA NCEI ETOPO 2022
-- Photos from Wikimedia Commons: author and licence are shown with each photo
-
-The full list of credits and data licences is in `CREDITS.md`.
-
-## Not in the repository
-
-Source photos and video for `public/media/`, large research files, sign-up data and secrets are not in the
-repository. So `npm run media` does not run from a fresh clone; the finished pictures are in `public/media/`.
-`npm install && npm run dev` runs the site, and `npm run data` rebuilds the map data. Publishing needs access to the
-Cloudflare account: `npm run deploy`.
+With Wrangler installed and authenticated to the target Cloudflare account, run `npm run deploy`. The configuration publishes static assets to the separate `forest-city-apartments` Worker on `workers.dev`.

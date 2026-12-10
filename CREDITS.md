@@ -18,6 +18,12 @@ or pictures: no licence has been chosen yet, so all rights to them are reserved.
 
 Buildings, facades, trees, water and other scenery in the 3D view are an illustration, not a survey.
 
+## Apartment explorer
+
+The apartment layer uses Island 1 footprints from © OpenStreetMap contributors, available under the [ODbL](https://www.openstreetmap.org/copyright). The [generated footprints](src/apartments/footprints.json) and [generator](scripts/build_apartment_plans.py) are available in this fork.
+
+Typical-floor counts, design series and reference sizes come from the 2017 Country Garden Pacificview Forest City floor-plan brochure. The [block records](src/apartments/published-plates.json) link to the source for each design.
+
 ## Software
 
 [three.js](https://github.com/mrdoob/three.js) (MIT) and the packages in `package.json`, each under its own licence.
