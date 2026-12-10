@@ -49,7 +49,7 @@ To rebuild the apartment footprints from the archived OpenStreetMap data and pub
 uv run --python 3.12 --with shapely==2.2.0 scripts/build_apartment_plans.py
 ```
 
-The generator writes `src/apartments/footprints.json`. The linked plan records are in `src/apartments/published-plates.json`. See [map credits and data licences](CREDITS.md).
+The generator writes `src/apartments/footprints.json`. The [block records](src/apartments/published-plates.json) link to the source brochure. To reproduce the numbered stack positions, download that PDF and run `uv run scripts/register_apartment_stacks.py /path/to/brochure.pdf` before the footprint generator. The [registration script](scripts/register_apartment_stacks.py) documents the orientation, fit and checks for each block. See [map credits and data licences](CREDITS.md).
 
 ## Deploy
 
