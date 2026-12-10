@@ -204,7 +204,8 @@ export function createExplorer({ data, camera, controls, canvas, buildings, boun
   canvas.addEventListener('pointerleave', () => { hover = null; clearHover(); });
   controls.addEventListener('start', () => { hover = null; clearHover(); });
   window.addEventListener('keydown', e => {
-    if (e.key !== 'Escape' || $('sources-dialog').open || e.target.tagName === 'SELECT') return;
+    if (e.key !== 'Escape' || e.defaultPrevented || $('sources-dialog').open) return;
+    if (e.target.tagName === 'SELECT' && (!CSS.supports('selector(:open)') || e.target.matches(':open'))) return;
     if (unit || feature) closeInfo();
     else if (floor != null) openFloor(null);
     else if (building) returnToIsland();

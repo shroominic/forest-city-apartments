@@ -1,15 +1,16 @@
 """Build illustrative unit footprints from the island model and its archived OSM data.
 
 Run: uv run --python 3.12 --with shapely==2.2.0 scripts/build_apartment_plans.py
-The browser reuses one plate per tower. Rows are clipped to the mapped outer
-boundary and courtyards, with a two-metre strip left for shared circulation.
+The browser reuses one plate per tower. Registered brochure markers define the
+approximate stack positions where available. Remaining towers use model rows.
+Both methods clip unit boundaries to the mapped building and its courtyards.
 """
 
 import json
 import math
 from pathlib import Path
 
-from shapely import LineString, Polygon, box
+from shapely import LineString, MultiPoint, Point, Polygon, box, voronoi_polygons
 from shapely.affinity import rotate
 from shapely.geometry.polygon import orient
 from shapely.ops import unary_union
@@ -123,10 +124,31 @@ def build_plate(footprint, planned_count=None):
     return units
 
 
+def plate_from_markers(footprint, positions):
+    """Estimate partitions between brochure markers; the source does not give wall geometry."""
+    points = MultiPoint(positions)
+    if len(set(map(tuple, positions))) < len(positions) or not footprint.contains_properly(points):
+        raise ValueError("Registered apartment markers must be distinct and inside the footprint")
+    cells = voronoi_polygons(points, extend_to=footprint, ordered=True)
+    units = []
+    for point, cell in zip(points.geoms, cells.geoms, strict=True):
+        # Leave a small joint between units while preserving the mapped facade.
+        # Across a concavity, keep only the part connected to this stack marker.
+        portions = polygons(footprint.intersection(cell.buffer(-0.1, join_style="mitre")))
+        unit = next((p for p in portions if p.contains(point)), None)
+        if unit is None:
+            raise ValueError(f"Marker has no connected apartment area: {point}")
+        units.append(unit)
+    return units
+
+
 def build():
     scene = json.loads((ROOT / "public/data/scene.json").read_text())
     osm = json.loads((ROOT / "data/raw/osm/osm.json").read_text())
     published = json.loads((ROOT / "src/apartments/published-plates.json").read_text())
+    positions = json.loads((ROOT / "src/apartments/stack-positions.json").read_text())
+    if positions.keys() - published.keys():
+        raise ValueError("Registered apartment positions require a block-matched published plan")
     ways = {e["id"]: e.get("tags", {}) for e in osm["elements"] if e["type"] == "way"}
     records = {}
     for b in scene["buildings"]:
@@ -145,7 +167,14 @@ def build():
             record["street"] = street
         if b.get("st") != "villa":
             planned_count = typical_plate["unitCount"] if typical_plate else None
-            plate = build_plate(footprint, planned_count)
+            markers = positions.get(b["id"])
+            if markers is None:
+                plate = build_plate(footprint, planned_count)
+            else:
+                if len(markers) != planned_count:
+                    raise ValueError(f"Published count and marker count disagree for {b['id']}")
+                plate = plate_from_markers(footprint, markers)
+                record["registeredMarkers"] = True
             if planned_count is not None and len(plate) != planned_count:
                 raise ValueError(f"Plate count does not match published plan for {b['id']}")
             # Check actual exported, rounded coordinates; tolerance is one millimetre.
@@ -159,10 +188,14 @@ def build():
                 slots.append(rounded)
             if sum(p.area for p in slots) - unary_union(slots).area > 0.05:
                 raise ValueError(f"Overlapping units in {b['id']}")
-            record["plate"] = [
-                {"rings": pack_polygon(p), "center": interior_point(p), "areaM2": round(p.area, 1)}
-                for p in slots
-            ]
+            record["plate"] = []
+            for index, slot in enumerate(slots):
+                center = markers[index] if markers else interior_point(slot)
+                if not slot.contains(Point(center)):
+                    raise ValueError(f"Unit center outside rounded slot {index + 1} in {b['id']}")
+                record["plate"].append({
+                    "rings": pack_polygon(slot), "center": center, "areaM2": round(slot.area, 1),
+                })
         records[b["id"]] = record
     missing = published.keys() - records.keys()
     if missing:
@@ -171,7 +204,7 @@ def build():
     output.write_text(json.dumps(records, separators=(",", ":")) + "\n")
     print(f"{len(records)} footprints with modeled homes, "
           f"{sum('plate' in b for b in records.values())} tower plates, "
-          f"{len(published)} with published counts")
+          f"{len(published)} with published counts, {len(positions)} with registered markers")
 
 
 if __name__ == "__main__":

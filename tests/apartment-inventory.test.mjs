@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import scene from '../public/data/scene.json' with { type: 'json' };
 import published from '../src/apartments/published-plates.json' with { type: 'json' };
+import stackPositions from '../src/apartments/stack-positions.json' with { type: 'json' };
 import { createInventory, unitsOnFloor, getUnit } from '../src/apartments/inventory.js';
 
 const buildings = createInventory(scene);
@@ -35,6 +36,24 @@ test('a mapped floor count takes priority over an inherited height override', ()
   assert.equal(record.sceneFloors, 40);
   assert.equal(record.floorSourceKind, 'mapped');
   assert.equal(record.sourceUrl, 'https://www.openstreetmap.org/way/936677678');
+});
+
+test('only registered positions inherit the stack number from the brochure', () => {
+  for (const b of buildings) {
+    const points = stackPositions[b.id];
+    const units = unitsOnFloor(b, b.firstResidentialFloor);
+    if (!points) {
+      assert.equal(b.placementSource, b.kind === 'villa' ? 'whole-home' : 'estimated');
+      assert.ok(units.every(unit => unit.brochureStack === null));
+      continue;
+    }
+    assert.equal(b.placementSource, 'brochure-markers');
+    assert.deepEqual(units.map(unit => unit.center), points);
+    for (const [i, unit] of units.entries()) {
+      assert.equal(unit.brochureStack, String(i + 1).padStart(2, '0'));
+      assert.equal(unit.label, `Plan stack ${unit.brochureStack}`);
+    }
+  }
 });
 
 test('every modeled unit is addressable exactly once and lies within its building height', () => {

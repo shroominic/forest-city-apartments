@@ -22,7 +22,7 @@ Buildings, facades, trees, water and other scenery in the 3D view are an illustr
 
 The apartment layer uses Island 1 footprints from © OpenStreetMap contributors, available under the [ODbL](https://www.openstreetmap.org/copyright). The [generated footprints](src/apartments/footprints.json) and [generator](scripts/build_apartment_plans.py) are available in this fork.
 
-Typical-floor counts, design series and reference sizes come from the 2017 Country Garden Pacificview Forest City floor-plan brochure. The [block records](src/apartments/published-plates.json) link to the source for each design.
+Typical-floor counts, design series and reference sizes come from the 2017 Country Garden Pacificview Forest City floor-plan brochure. The [block records](src/apartments/published-plates.json) link to the source for each design. The [stack positions](src/apartments/stack-positions.json) locate the numbered apartments on the typical plans for Ataraxia Park.
 
 ## Software
 

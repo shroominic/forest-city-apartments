@@ -60,6 +60,7 @@ export function createInventory(sceneData) {
       areaM2: record.areaM2,
       publishedPlate,
       layoutSource: villa ? 'whole-home' : publishedPlate ? 'published-plate' : 'estimated',
+      placementSource: villa ? 'whole-home' : record.registeredMarkers ? 'brochure-markers' : 'estimated',
       mappedUse,
       useNote,
       floorSource,
@@ -78,12 +79,15 @@ export function createInventory(sceneData) {
 
 function makeUnit(building, floor, number, slot) {
   const villa = building.kind === 'villa';
+  const modelNumber = String(number).padStart(2, '0');
+  const brochureStack = building.placementSource === 'brochure-markers' ? modelNumber : null;
   return {
     id: `${building.id}/L${floor}/U${number}`,
     buildingId: building.id,
     number,
     floor,
-    label: villa ? 'Whole home' : `Model unit ${String(number).padStart(2, '0')}`,
+    label: villa ? 'Whole home' : brochureStack ? `Plan stack ${brochureStack}` : `Model unit ${modelNumber}`,
+    brochureStack,
     areaM2: slot.areaM2,
     rings: slot.rings,
     center: slot.center,

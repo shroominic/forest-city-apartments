@@ -87,3 +87,7 @@ scripts/design_check.py
 scripts/value_study.py
 scripts/landmark_shot.py
 scripts/look_shot.py
+
+# Playwright results
+/test-results/
+/playwright-report/

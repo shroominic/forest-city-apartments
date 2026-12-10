@@ -83,13 +83,15 @@ export function createPanel(actions) {
     const units = unitsOnFloor(building, floor ?? 1);
     const slots = element('div', null, 'slots');
     for (const unit of units) {
-      const slot = button(building.kind === 'villa' ? 'Whole home' : String(unit.number).padStart(2,'0'), 'slot', () => actions.unit(unit));
+      const label = building.kind === 'villa' ? 'Whole home' : (unit.brochureStack || String(unit.number).padStart(2,'0'));
+      const slot = button(label, 'slot', () => actions.unit(unit));
       slot.dataset.unitId = unit.id;
       slot.setAttribute('aria-label', unit.label + ', floor ' + unit.floor);
       slot.setAttribute('aria-pressed', String(unit.id === selected?.id));
       slots.append(slot);
     }
-    parent.append(element('h3', building.kind === 'villa' ? 'Modeled home' : 'Model units'), slots);
+    const title = building.kind === 'villa' ? 'Modeled home' : building.placementSource === 'brochure-markers' ? 'Stacks on the typical plan' : 'Model units';
+    parent.append(element('h3', title), slots);
   }
 
   function showBuilding(b) {
@@ -102,9 +104,13 @@ export function createPanel(actions) {
     numbers.append(stat(b.floorCount, b.floorSourceKind === 'mapped' ? 'mapped floors' : 'estimated floors'),
       stat(b.kind === 'villa' ? '1' : b.unitsPerFloor, b.kind === 'villa' ? 'modeled home' : b.publishedPlate ? 'units on typical plan' : 'estimated units per floor'));
     panel.append(back, element('h2', b.name), numbers);
-    const note = b.kind === 'villa'
-      ? 'The footprint is modeled as one home. Interior divisions are unknown.'
-      : 'Estimated layout. Apartments start on level ' + b.firstResidentialFloor + ' in this model.';
+    let note = 'The footprint is modeled as one home. Interior divisions are unknown.';
+    if (b.kind === 'tower') {
+      const placement = b.placementSource === 'brochure-markers'
+        ? 'Unit positions follow the numbered stacks on the typical plan. Boundaries are estimated.'
+        : 'Unit positions and boundaries are estimated.';
+      note = placement + ' The model assumes housing starts on level ' + b.firstResidentialFloor + '.';
+    }
     panel.append(element('p', note, 'note'));
     if (b.kind !== 'villa') {
       const label = element('label', 'Floor view');
@@ -131,7 +137,7 @@ export function createPanel(actions) {
     if (b.useNote) panel.append(element('p', b.useNote, 'note'));
     const sources = element('details', null, 'evidence');
     sources.append(element('summary', 'Building data and sources'));
-    sources.append(element('p', b.blockSource + ' · ' + b.heightM + ' m model height. Footprint dated ' + b.asOf + '.'));
+    sources.append(element('p', b.blockSource + ' · ' + b.heightM + ' m model height. Map snapshot from ' + b.asOf + '.'));
     for (const item of b.evidence) {
       const entry = element('p');
       entry.append(external(item.title, item.url), document.createElement('br'), document.createTextNode(item.note));
@@ -144,9 +150,14 @@ export function createPanel(actions) {
 
   function hideInfo() { info.hidden = true; info.replaceChildren(); }
   function showUnit(b, unit, isolated) {
+    const returning = !unit && info.contains(document.activeElement);
+    const previousSlot = panel.querySelector('.slot[aria-pressed="true"]');
     for (const slot of panel.querySelectorAll('.slot')) slot.setAttribute('aria-pressed', String(slot.dataset.unitId === unit?.id));
     hideInfo();
-    if (!unit) return;
+    if (!unit) {
+      if (returning) (previousSlot || $('floor-select') || panel.querySelector('.back'))?.focus({preventScroll:true});
+      return;
+    }
     info.hidden = false;
     const title = b.kind === 'villa' ? 'Whole home' : 'Level ' + unit.floor + ' · ' + unit.label;
     const close = button('×','close',actions.closeInfo);
