@@ -429,7 +429,7 @@ const PAL = {
 };
 
 // ------------------------------------------------------------------ public API
-export function createBoundary({ scene, camera, controls, data, low = false }) {
+export function createBoundary({ scene, camera, controls, data }) {
   const b = { ...DEFAULTS, ...(data?.meta?.boundary || {}) };
   const band = Math.max(200, b.outer - b.clear);
   const cx = b.cx, cz = -b.cn;
@@ -441,7 +441,7 @@ export function createBoundary({ scene, camera, controls, data, low = false }) {
 
   const small = Math.min(window.innerWidth, window.innerHeight) < 600;
   const dome = makeDome();
-  const puffs = makePuffs({ ...b, outer: b.clear + band }, low ? 0.32 : small ? 0.65 : 1);
+  const puffs = makePuffs({ ...b, outer: b.clear + band }, small ? 0.65 : 1);
   scene.add(dome, puffs);
   patchScene(scene);
 

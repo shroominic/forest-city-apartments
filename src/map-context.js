@@ -1,13 +1,8 @@
-import { mapQuality } from './map-performance.js';
-
-export const quality = mapQuality(navigator, matchMedia('(pointer: coarse)').matches);
 export const canvas = document.createElement('canvas');
-export const attributes = {
-  alpha: true,
-  depth: true,
-  stencil: false,
-  antialias: !quality.low,
-  powerPreference: quality.low ? 'low-power' : 'default',
+const attributes = {
+  antialias: true,
+  powerPreference: 'high-performance',
+  preserveDrawingBuffer: false,
 };
 
 function openContext() {

@@ -4,7 +4,7 @@ import { LineSegmentsGeometry } from 'three/addons/lines/LineSegmentsGeometry.js
 import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
 import { GROUND_Y, strHash } from './geo.js';
 import { hAt } from './terrain.js';
-import { addBuildingCells, buildingCells } from './building-cells.js';
+import { cullBuildingRanges, buildingCells } from './building-cells.js';
 
 // kind: 0 generic, 1 tower, 2 house, 3 industrial, 4 commercial/hotel/school, 5 shed/roof, 6 curtain-wall tower, 7 ribbon facade
 function kindOf(b) {
@@ -41,7 +41,7 @@ const ROOFS = {
 const VILLA_WALL = [[0.76, 0.72, 0.63], [0.69, 0.66, 0.59], [0.8, 0.78, 0.72]];
 const VILLA_ROOF = [[0.085, 0.095, 0.11], [0.13, 0.125, 0.12], [0.23, 0.2, 0.17]];
 
-function assembleBuildings(data, landmarks, low) {
+function assembleBuildings(data, landmarks) {
   let P, N, UV, C, M, I;
   const parts = [];
   let vertexCount = 0, indexCount = 0;
@@ -125,11 +125,7 @@ function assembleBuildings(data, landmarks, low) {
 
   const drawRanges = [];
   const corner = new THREE.Vector3();
-  const addBuilding = (b, box, nearRanges) => {
-    const first = indexCount;
-    const made = landmarks.parts.get(b);
-    const part = made || { P: [], N: [], UV: [], C: [], M: [], I: [] };
-    ({ P, N, UV, C, M, I } = part);
+  const buildGeneric = (b) => {
     const seed = strHash(String(b.id));
     const kind = kindOf(b);
     const wallSet = b.st === 'villa' ? VILLA_WALL : WALLS[kind], roofSet = b.st === 'villa' ? VILLA_ROOF : ROOFS[kind];
@@ -139,11 +135,7 @@ function assembleBuildings(data, landmarks, low) {
     const gy = GROUND_Y + hAt(rings[0][0].x, rings[0][0].y);
     const y0 = gy + (b.mh || 0) - (b.mh ? 0 : 1.2);
     const top = gy + b.h;
-    if (made) {
-      if (low && made.nearRanges) {
-        for (const [start, end] of made.nearRanges) nearRanges.push([first + start, first + end]);
-      }
-    } else if (b.st === 'carnelian') {
+    if (b.st === 'carnelian') {
       carnelian(rings[0], b.h, wc, rc, seed);
     } else if (b.st === 'gallery') {
       // layered white ribbon roofs with planted rims, stepping inwards
@@ -210,6 +202,13 @@ function assembleBuildings(data, landmarks, low) {
         cap(cr[0], cr.slice(1), () => top + b.crown.dh, rc, seed, kind, 1);
       }
     }
+  };
+  const addBuilding = (b, box) => {
+    const first = indexCount;
+    const made = landmarks.parts.get(b);
+    const part = made || { P: [], N: [], UV: [], C: [], M: [], I: [] };
+    ({ P, N, UV, C, M, I } = part);
+    if (!made) buildGeneric(b);
     addPart(part);
     ranges.push([first, indexCount - 1, b]);
     let x0 = Infinity, y0b = Infinity, z0 = Infinity, x1 = -Infinity, y1b = -Infinity, z1 = -Infinity;
@@ -228,9 +227,8 @@ function assembleBuildings(data, landmarks, low) {
   for (const cell of buildingCells(data.buildings)) {
     const first = indexCount;
     const box = new THREE.Box3();
-    const nearRanges = [];
-    for (const building of cell) addBuilding(building, box, nearRanges);
-    if (indexCount > first) drawRanges.push({ first, end: indexCount, box, nearRanges });
+    for (const building of cell) addBuilding(building, box);
+    if (indexCount > first) drawRanges.push({ first, end: indexCount, box });
   }
   for (const scenery of landmarks.scenery) {
     if (!scenery.I.length) continue;
@@ -259,15 +257,13 @@ function assembleBuildings(data, landmarks, low) {
     base += part.P.length / 3;
   }
   g.setIndex(new THREE.BufferAttribute(indices, 1).setUsage(THREE.DynamicDrawUsage));
-  g.boundingBox = new THREE.Box3();
-  for (const { box } of drawRanges) g.boundingBox.union(box);
-  g.boundingSphere = g.boundingBox.getBoundingSphere(new THREE.Sphere());
+  g.computeBoundingSphere();
 
   return { g, ranges, boxes: Float32Array.from(boxes), drawRanges };
 }
 
-export function buildBuildings(data, landmarks = { parts: new Map(), scenery: [] }, { low = false } = {}) {
-  const { g, ranges, boxes: BOX, drawRanges } = assembleBuildings(data, landmarks, low);
+export function buildBuildings(data, landmarks = { parts: new Map(), scenery: [] }) {
+  const { g, ranges, boxes: BOX, drawRanges } = assembleBuildings(data, landmarks);
   const index = g.getIndex();
   const customShader = landmarks.glsl || '';
   const handmade = new Set(landmarks.parts.keys());
@@ -400,7 +396,7 @@ export function buildBuildings(data, landmarks = { parts: new Map(), scenery: []
   const mesh = new THREE.Mesh(g, mat);
   mesh.name = 'buildings';
   mesh.castShadow = true; mesh.receiveShadow = true;
-  const updateCells = addBuildingCells(mesh, drawRanges);
+  cullBuildingRanges(mesh, drawRanges);
 
   let hiddenBuilding = null, savedIndices = null;
   const pickAt = (faceIndex) => {
@@ -520,18 +516,10 @@ export function buildBuildings(data, landmarks = { parts: new Map(), scenery: []
     }
     return { geo, lines };
   };
-  let lastCamera, lastTarget;
-  function update(camera = lastCamera, target = lastTarget) {
-    if (!camera || !updateCells) return;
-    lastCamera = camera;
-    lastTarget = target;
-    updateCells(camera, target, rangeOf.get(hiddenBuilding)?.[0], rangeOf.get(selected)?.[0]);
-  }
   const select = (b) => {
     if (b === hiddenBuilding) b = null;
     if (b === selected) return;
     selected = b;
-    update();
     if (!b || !rangeOf.has(b)) { highlight.visible = false; return; }
     let shape = shapes.get(b);
     if (shape) {
@@ -571,7 +559,6 @@ export function buildBuildings(data, landmarks = { parts: new Map(), scenery: []
       index.addUpdateRange(first, savedIndices.length);
     }
     index.needsUpdate = true;
-    update();
 
     // A cached complex highlight may include the changed block.
     for (const changed of [previous, next]) {
@@ -596,5 +583,5 @@ export function buildBuildings(data, landmarks = { parts: new Map(), scenery: []
     }
     return hit;
   };
-  return { mesh, update, uniforms, pickAt, pick: pickWhole, select, highlight, topOf, complexName, setHiddenBuilding, facadeGeometry, count: data.buildings.length };
+  return { mesh, uniforms, pickAt, pick: pickWhole, select, highlight, topOf, complexName, setHiddenBuilding, facadeGeometry, count: data.buildings.length };
 }

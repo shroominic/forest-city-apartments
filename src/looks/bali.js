@@ -11,8 +11,8 @@ import { hAt } from '../terrain.js';
 const SUN_AZ = 238, SUN_EL = 30; // degrees: late afternoon from the west-south-west
 const raw = (hex) => new THREE.Color().setHex(hex, THREE.LinearSRGBColorSpace); // a display (sRGB) value, unchanged
 
-export function apply(ctx) {
-  const LOW = ctx.quality.low;
+export async function apply(ctx) {
+  const LOW = matchMedia('(pointer: coarse)').matches;
   const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const shared = {
     uTime: ctx.water.uniforms.uTime,
@@ -24,8 +24,8 @@ export function apply(ctx) {
   clouds(ctx, LOW);
   land(ctx, shared);
   roofs(ctx, shared);
-  let updateTrees, garden;
-  let gardenRequested = false;
+  const updateTrees = restyleTrees(ctx, shared, LOW);
+  const garden = await planting(ctx, shared, LOW);
   otherSurfaces(ctx, shared);
   const grade = LOW ? null : gradePass(ctx);
   css();
@@ -44,27 +44,13 @@ export function apply(ctx) {
     m.uBndShade.value.setHex(0xa6c2e0, THREE.LinearSRGBColorSpace);
     m.uBndGap.value.setHex(0x3a7fb0, THREE.LinearSRGBColorSpace);
     m.uBndSunCol.value.setHex(0xffd9a0, THREE.LinearSRGBColorSpace);
-    updateTrees?.(camera.position);
-    garden?.update(camera.position);
+    updateTrees(camera.position);
+    garden.update(camera.position);
   });
   if (grade) {
     hooks.render(grade.render);
     hooks.resize(grade.resize);
   }
-  return {
-    addTrees(trees) {
-      updateTrees = restyleTrees({ trees }, shared, LOW);
-    },
-    requestGarden() {
-      if (LOW || gardenRequested) return;
-      gardenRequested = true;
-      ctx.background(() => planting(ctx, shared, false).then(result => {
-        garden = result;
-        ctx.renderer.shadowMap.needsUpdate = true;
-        ctx.invalidate();
-      }));
-    },
-  };
 }
 
 // ------------------------------------------------------------------ light
@@ -115,7 +101,6 @@ function sea({ water }, LOW) {
       uniform vec4 uWide, uCore;
       ${MIST_PARS}
       float h21(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
-      #ifdef FINE
       float vnoise(vec2 p) {
         vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         return mix(mix(h21(i), h21(i + vec2(1, 0)), f.x), mix(h21(i + vec2(0, 1)), h21(i + vec2(1, 1)), f.x), f.y);
@@ -125,16 +110,13 @@ function sea({ water }, LOW) {
              + vnoise(p * 0.11 + vec2(-t * 0.37, t * 0.26)) * 0.5
              + vnoise(p * 0.31 + vec2(t * 0.52, -t * 0.47)) * 0.2;
       }
-      #endif
       float shoreDist(vec2 en) {
         vec2 uvC = (en - uCore.xy) / (uCore.zw - uCore.xy);
         vec2 uvW = (en - uWide.xy) / (uWide.zw - uWide.xy);
         if (uvW.x < 0.0 || uvW.x > 1.0 || uvW.y < 0.0 || uvW.y > 1.0) return uWaterRange;
-        vec2 e = min(uvC, 1.0 - uvC);
-        float margin = min(e.x, e.y);
-        if (margin >= 0.03) return texture2D(tSdfCore, uvC).r * uWaterRange;
         float d = texture2D(tSdfWide, uvW).r;
-        if (margin > 0.0) d = mix(d, texture2D(tSdfCore, uvC).r, smoothstep(0.0, 0.03, margin));
+        vec2 e = min(uvC, 1.0 - uvC);
+        if (min(e.x, e.y) > 0.0) d = mix(d, texture2D(tSdfCore, uvC).r, smoothstep(0.0, 0.03, min(e.x, e.y)));
         return d * uWaterRange;
       }
       float stepTo(float a, float b, float x) { return clamp((x - a) / (b - a), 0.0, 1.0); }
@@ -161,22 +143,15 @@ function sea({ water }, LOW) {
 
         float sd = shoreDist(en);
         // warp the distance so the shelf edge is irregular, like a real reef flat
-        vec3 coast = texture2D(uBndTex, en / 700.0).rgb;
-        vec3 detail = texture2D(uBndTex, en / 190.0).rgb;
-        float n1 = coast.r, n2 = detail.g;
+        float n1 = texture2D(uBndTex, en / 700.0).r, n2 = texture2D(uBndTex, en / 190.0).g;
         float d = sd + (n1 - 0.5) * 120.0 * smoothstep(8.0, 80.0, sd) + (n2 - 0.5) * 44.0 * smoothstep(5.0, 40.0, sd);
         vec3 col = lagoon(d);
 
         // reef flats and sand bars on the shelf: broad soft shapes with a ragged edge
-        #ifdef FINE
-          float rf = texture2D(uBndTex, en / 760.0 + 0.31).g * 0.6 + texture2D(uBndTex, en / 260.0 + 0.67).r * 0.4;
-          float rfine = texture2D(uBndTex, en / 83.0).b;
-          float coral = texture2D(uBndTex, en / 27.0 + 0.19).b;
-        #else
-          // Different channels of the shoreline samples also describe the reef.
-          float rf = mix(coast.g, detail.r, 0.4), rfine = detail.b, coral = coast.b;
-        #endif
+        float rf = texture2D(uBndTex, en / 760.0 + 0.31).g * 0.6 + texture2D(uBndTex, en / 260.0 + 0.67).r * 0.4;
+        float rfine = texture2D(uBndTex, en / 83.0).b;
         float shelf = smoothstep(16.0, 36.0, d) * (1.0 - smoothstep(105.0, 175.0, d));
+        float coral = texture2D(uBndTex, en / 27.0 + 0.19).b;
         float reef = smoothstep(0.53, 0.61, rf + (rfine - 0.5) * 0.22 + (coral - 0.5) * 0.12) * shelf;
         reef *= 0.78 + 0.4 * smoothstep(0.25, 0.75, coral);
         col = mix(col, mix(vec3(0.02, 0.37, 0.40), vec3(0.12, 0.43, 0.37), smoothstep(0.35, 0.7, rfine)), reef * 0.55);
@@ -184,16 +159,10 @@ function sea({ water }, LOW) {
         col = mix(col, vec3(0.52, 0.86, 0.76), bar * 0.3);
         // slow colour patches in the open sea, so it is not a flat sheet
         float open = smoothstep(150.0, 300.0, d);
-        float cloud = texture2D(uBndTex, (en + vec2(t * 7.0, t * 2.5)) / 1900.0).r;
-        #ifdef FINE
-          float openPatch = texture2D(uBndTex, en / 2100.0 + vec2(t * 0.0008, 0.0)).r;
-        #else
-          float openPatch = coast.r;
-        #endif
-        col *= 1.0 + (openPatch - 0.5) * 0.34 * open;
+        col *= 1.0 + (texture2D(uBndTex, en / 2100.0 + vec2(t * 0.0008, 0.0)).r - 0.5) * 0.34 * open;
 
+        float near = 1.0 - smoothstep(350.0, 1500.0, dist);
         #ifdef FINE
-          float near = 1.0 - smoothstep(350.0, 1500.0, dist);
           // light nets on the sandy bottom
           if (near > 0.0 && d < 60.0) {
             vec2 q = en / 3.8 + vec2(vnoise(en / 7.0 + t * 0.2), vnoise(en / 8.0 - t * 0.17)) * 1.1;
@@ -204,16 +173,10 @@ function sea({ water }, LOW) {
         #endif
 
         // waves: flattened with distance to avoid shimmer
+        float e = 0.7 + dist * 0.003;
+        float h0 = waves(en, t), hx = waves(en + vec2(e, 0.0), t), hy = waves(en + vec2(0.0, e), t);
         float amp = 0.95 / (1.0 + dist * 0.0011);
-        #ifdef FINE
-          float e = 0.7 + dist * 0.003;
-          float h0 = waves(en, t), hx = waves(en + vec2(e, 0.0), t), hy = waves(en + vec2(0.0, e), t);
-          vec2 slope = vec2(h0 - hx, hy - h0) * (2.6 / e);
-        #else
-          // Mip-filtered ripples use a single lookup for both slope components.
-          vec2 slope = (texture2D(uBndTex, en / 78.0 + vec2(t * 0.012, -t * 0.008)).rg - 0.5) * 0.65;
-        #endif
-        vec3 N = normalize(vec3(slope.x * amp, 1.0, slope.y * amp));
+        vec3 N = normalize(vec3(-(hx - h0) / e * amp * 2.6, 1.0, (hy - h0) / e * amp * 2.6));
         col *= 1.0 + clamp((dot(N, uSunDir) - uSunDir.y) * 0.75, -0.16, 0.2);
 
         float fres = pow(1.0 - clamp(dot(N, V), 0.0, 1.0), 4.0);
@@ -224,28 +187,22 @@ function sea({ water }, LOW) {
         col += vec3(1.0, 0.84, 0.58) * (pow(rs, 380.0) * 1.3 + pow(rs, 46.0) * 0.16);
 
         // cloud shadows drifting over the water
-        float cs = smoothstep(0.56, 0.80, cloud);
+        float cs = smoothstep(0.56, 0.80, texture2D(uBndTex, (en + vec2(t * 7.0, t * 2.5)) / 1900.0).r);
         col *= 1.0 - cs * vec3(0.24, 0.18, 0.12);
 
         // surf: a lace of foam at the sand, and thin rolling lines only where the water is open (not in canals)
         if (sd < 50.0) {
-          #ifdef FINE
-            float openW = max(max(shoreDist(en + vec2(120.0, 0.0)), shoreDist(en - vec2(120.0, 0.0))), max(shoreDist(en + vec2(0.0, 120.0)), shoreDist(en - vec2(0.0, 120.0))));
-            float surfy = smoothstep(55.0, 108.0, openW);
-            float wob = texture2D(uBndTex, en / 63.0 + vec2(t * 0.006, 0.0)).g;
-            float lace = vnoise(en * 0.7 + vec2(t * 0.7, -t * 0.5));
-            float breathe = sin(t * 0.8 + wob * 9.0) * 1.3;
-            float edge = smoothstep(9.0 + breathe, 4.6, sd + (wob - 0.5) * 6.0) * (0.55 + 0.45 * lace);
-            float aaFade = 1.0 - smoothstep(2.0, 7.0, fwidth(sd));
-            float ph = sd * 0.33 + t * 0.95 + texture2D(uBndTex, en / 420.0).r * 7.0 + wob * 1.2;
-            float line = pow(max(sin(ph), 0.0), 9.0) * smoothstep(36.0, 14.0, sd) * smoothstep(7.0, 11.0, sd);
-            line *= smoothstep(0.30, 0.62, texture2D(uBndTex, en / 230.0 + vec2(0.0, t * 0.003)).r) * (0.65 + 0.35 * lace) * aaFade;
-            float foam = clamp(edge * (0.45 + 0.55 * surfy) + line * surfy * 1.2, 0.0, 1.0);
-          #else
-            // A narrow broken wash preserves the waterline through beaches and canals.
-            float wash = sd + (detail.r - 0.5) * 5.0 + sin(t * 0.8 + coast.g * 8.0);
-            float foam = (1.0 - smoothstep(2.0, 6.5, wash)) * mix(0.22, 0.62, detail.b);
-          #endif
+          float openW = max(max(shoreDist(en + vec2(120.0, 0.0)), shoreDist(en - vec2(120.0, 0.0))), max(shoreDist(en + vec2(0.0, 120.0)), shoreDist(en - vec2(0.0, 120.0))));
+          float surfy = smoothstep(55.0, 108.0, openW);
+          float wob = texture2D(uBndTex, en / 63.0 + vec2(t * 0.006, 0.0)).g;
+          float lace = vnoise(en * 0.7 + vec2(t * 0.7, -t * 0.5));
+          float breathe = sin(t * 0.8 + wob * 9.0) * 1.3;
+          float edge = smoothstep(9.0 + breathe, 4.6, sd + (wob - 0.5) * 6.0) * (0.55 + 0.45 * lace);
+          float aaFade = 1.0 - smoothstep(2.0, 7.0, fwidth(sd));
+          float ph = sd * 0.33 + t * 0.95 + texture2D(uBndTex, en / 420.0).r * 7.0 + wob * 1.2;
+          float line = pow(max(sin(ph), 0.0), 9.0) * smoothstep(36.0, 14.0, sd) * smoothstep(7.0, 11.0, sd);
+          line *= smoothstep(0.30, 0.62, texture2D(uBndTex, en / 230.0 + vec2(0.0, t * 0.003)).r) * (0.65 + 0.35 * lace) * aaFade;
+          float foam = clamp(edge * (0.45 + 0.55 * surfy) + line * surfy * 1.2, 0.0, 1.0);
           col = mix(col, vec3(1.0, 0.99, 0.95), foam * 0.88);
         }
 
@@ -658,27 +615,21 @@ function restyleTrees({ trees }, shared, LOW) {
     cell.hi.instanceColor.needsUpdate = true;
     cell.hi.computeBoundingSphere();
     cell.low.boundingSphere = cell.hi.boundingSphere.clone();
-    if (type < 2 && !LOW) {
+    if (type < 2) {
       const proxy = shadowProxy(cell.hi, type === 0 ? crownShadow : farP);
       trees.add(proxy);
       proxies.push({ cell, proxy });
     } else cell.hi.castShadow = false;
   }
   // our own near distance: the richer crowns only close to the camera (main.js sets 650 m just before this)
-  const near = LOW ? 240 : 460;
-  const previous = new THREE.Vector3(Infinity, Infinity, Infinity);
+  const near = LOW ? 360 : 460;
   return (camPos) => {
-    if (camPos.distanceToSquared(previous) < 4 * 4) return;
-    previous.copy(camPos);
     for (const cell of trees.userData.cells) {
       const d = Math.max(0, camPos.distanceTo(cell.c) - cell.r);
       const close = d < near;
       cell.hi.visible = close;
-      cell.low.visible = !close && d < (LOW ? 9500 : 11000);
-      if (!close) {
-        const fraction = d < 2000 ? 1 : d < 5000 ? .55 : LOW ? .12 : .22;
-        cell.low.count = Math.max(1, Math.ceil(cell.n * fraction));
-      }
+      cell.low.visible = !close && d < 11000;
+      if (!close) cell.low.count = d < 2500 ? cell.n : Math.max(1, Math.ceil(cell.n * (d < 5000 ? 0.55 : 0.22)));
     }
     for (const { cell, proxy } of proxies) proxy.visible = Math.max(0, camPos.distanceTo(cell.c) - cell.r) < 700;
   };

@@ -1,55 +1,33 @@
 import * as THREE from 'three';
 import { MapControls } from 'three/addons/controls/MapControls.js';
 import { Sky } from 'three/addons/objects/Sky.js';
-import { buildGround, loadGroundMaps } from './ground.js';
+import { canvas } from './map-context.js';
+import { startVisibleAnimation } from './map-performance.js';
+import { buildGround } from './ground.js';
 import { buildWater } from './water.js';
 import { buildBuildings } from './buildings.js';
 import { loadLandmarks } from './landmarks/index.js';
 import { apply as baliStyle } from './looks/bali.js'; // the visual style of the site
 import { buildRoads } from './roads.js';
-import { createFrameLoop, renderRatio } from './map-performance.js';
-import { attributes, canvas, context, quality } from './map-context.js';
-import lowTerrain from './assets/terrain-low.json';
+import { buildTrees } from './trees.js';
 import { loadTerrain } from './terrain.js';
 import { createBoundary } from './boundary.js';
 import { createExplorer } from './apartments/explorer.js';
 
 const $ = (s) => document.querySelector(s);
+const COARSE = window.matchMedia('(pointer: coarse)').matches;
 const viewport = $('#viewport');
-const lowTerrainUrl = new URL('./assets/terrain-low.bin', import.meta.url).href;
-const lowTreesUrl = new URL('./assets/trees-low.bin', import.meta.url).href;
-let pixelScale = 1;
-function resizeBuffer(scale = pixelScale) {
-  pixelScale = scale;
-  const width = viewport.clientWidth, height = viewport.clientHeight;
-  if (!width || !height) return;
-  renderer.setDrawingBufferSize(width, height, renderRatio(quality, width, height, window.devicePixelRatio, scale));
-}
-const frames = createFrameLoop(render, quality, resizeBuffer);
-const invalidate = frames.invalidate;
-let abandoned = false;
-function background(task) {
-  const run = () => {
-    if (abandoned) return;
-    if (document.hidden) {
-      document.addEventListener('visibilitychange', run, { once: true });
-      return;
-    }
-    Promise.resolve().then(task).catch(error => console.warn('Optional map details could not load.', error));
-  };
-  if (window.requestIdleCallback) window.requestIdleCallback(run, { timeout: 1600 });
-  else setTimeout(run, 80);
-}
 
 const progress = (p) => { $('#loading .bar i').style.width = p + '%'; };
 const nextFrame = () => new Promise((r) => requestAnimationFrame(() => r()));
-// The entry module already opened this context when it checked device support.
-const renderer = new THREE.WebGLRenderer({ ...attributes, canvas, context });
-resizeBuffer();
+
+// Reuse the WebGL context opened by the lightweight 3D/2D entry.
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: false });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, COARSE ? 1.75 : 2));
+renderer.setSize(viewport.clientWidth, viewport.clientHeight);
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 0.5;
-renderer.shadowMap.enabled = !quality.low;
-renderer.shadowMap.autoUpdate = false;
+renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFShadowMap;
 $('#app').appendChild(renderer.domElement);
 
@@ -79,20 +57,18 @@ skyU.turbidity.value = 5; skyU.rayleigh.value = 1.4; skyU.mieCoefficient.value =
 
 const sun = new THREE.DirectionalLight(0xffffff, 3);
 sun.castShadow = true;
-sun.shadow.mapSize.setScalar(2048);
+sun.shadow.mapSize.setScalar(COARSE ? 2048 : 4096);
 sun.shadow.bias = -0.0003;
 scene.add(sun, sun.target);
 const hemi = new THREE.HemisphereLight(0xcfe4ff, 0x5a6048, 0.9);
 scene.add(hemi);
 
-let pmrem;
+const pmrem = new THREE.PMREMGenerator(renderer);
 const envScene = new THREE.Scene();
 let envRT = null, envTimer = 0;
 function refreshEnv() {
-  if (quality.low) return;
   clearTimeout(envTimer);
-  envTimer = setTimeout(() => background(() => {
-    pmrem ??= new THREE.PMREMGenerator(renderer);
+  envTimer = setTimeout(() => {
     const s2 = new Sky(); s2.scale.setScalar(450000);
     for (const k of Object.keys(skyU)) { const v = skyU[k].value; if (v && v.isVector3) s2.material.uniforms[k].value.copy(v); else s2.material.uniforms[k].value = v; }
     envScene.clear(); envScene.add(s2);
@@ -105,14 +81,13 @@ function refreshEnv() {
     if (envRT) envRT.dispose();
     envRT = rt; scene.environment = rt.texture;
     scene.environmentIntensity = state.night > 0.5 ? 0.3 : 0.22;
-    invalidate();
-  }), 120);
+  }, 120);
 }
 
 // the visual style (src/looks) may add per-frame work or take over rendering
 const look = { frame: [], render: null, resize: [] };
 const state = { time: 15.5, night: 0, sunDir: new THREE.Vector3() };
-let water, buildings, roads, ground, boundary, explorer, style;
+let water, buildings, roads, ground, trees, boundary, explorer;
 
 const C = (h) => new THREE.Color(h);
 const FOG_DAY = C(0xa9c6df), FOG_DUSK = C(0xe6ad84), FOG_NIGHT = C(0x16253d);
@@ -159,20 +134,9 @@ function setTime(h) {
   refreshEnv();
 }
 
-let shadowTarget = new THREE.Vector3(Infinity, Infinity, Infinity);
-let shadowDistance = 0, shadowFocus, shadowRevision = 0, previousRevision = -1;
 function updateShadow() {
-  if (!renderer.shadowMap.enabled) return;
   const d = camera.position.distanceTo(controls.target);
   const R = THREE.MathUtils.clamp(d * 0.75, 260, 2600);
-  const focus = document.querySelector('#info-card[data-interior]')?.dataset.unitId;
-  if (previousRevision === shadowRevision && focus === shadowFocus &&
-      Math.abs(R - shadowDistance) < R * .08 && shadowTarget.distanceToSquared(controls.target) < (R * .035) ** 2) return;
-  shadowTarget.copy(controls.target);
-  shadowDistance = R;
-  shadowFocus = focus;
-  previousRevision = shadowRevision;
-  renderer.shadowMap.needsUpdate = true;
   const cam = sun.shadow.camera;
   if (Math.abs(cam.right - R) > R * 0.08) {
     cam.left = -R; cam.right = R; cam.top = R; cam.bottom = -R; cam.near = 200; cam.far = 14000;
@@ -189,47 +153,40 @@ async function boot() {
   const response = await fetch('data/scene.json');
   if (!response.ok) throw new Error('Island data could not load (' + response.status + ')');
   const data = await response.json();
-  const [maps, landmarks] = await Promise.all([
-    loadGroundMaps(renderer),
-    loadTerrain(quality.low ? { ...data.meta.terrain, ...lowTerrain } : data.meta.terrain,
-      quality.low ? lowTerrainUrl : undefined).then(() => loadLandmarks(data, quality)),
-  ]);
-  progress(35); await nextFrame();
-  ground = buildGround(data, maps, quality); scene.add(ground.group);
+  await loadTerrain(data.meta.terrain);
+  progress(30); await nextFrame();
+  ground = buildGround(data, renderer); scene.add(ground.group);
+  progress(45); await nextFrame();
   water = buildWater(data); scene.add(water.mesh);
-  progress(52); await nextFrame();
-  buildings = buildBuildings(data, landmarks, quality); scene.add(buildings.mesh, buildings.highlight);
-  progress(72); await nextFrame();
+  progress(55); await nextFrame();
+  const landmarks = await loadLandmarks(data);
+  buildings = buildBuildings(data, landmarks); scene.add(buildings.mesh, buildings.highlight);
+  progress(70); await nextFrame();
   roads = buildRoads(data); scene.add(roads.mesh, roads.decks, roads.lampPoints); if (roads.rails) scene.add(roads.rails);
-  for (const object of landmarks.objects) scene.add(object);
-  boundary = createBoundary({ scene, camera, controls, data, low: quality.low });
+  progress(82); await nextFrame();
+  trees = await buildTrees(undefined, undefined, landmarks.clear); scene.add(trees);
+  for (const o of landmarks.objects) scene.add(o); // gardens of the landmark models
+  progress(94); await nextFrame();
+  boundary = createBoundary({ scene, camera, controls, data });
+  setTime(state.time);
   const hooks = { frame: (f) => look.frame.push(f), render: (f) => { look.render = f; }, resize: (f) => look.resize.push(f) };
-  style = baliStyle({ renderer, scene, camera, controls, sun, hemi, sky, skyU, refreshEnv, state, setTime,
-    data, ground, water, buildings, roads, boundary, hooks, quality, background, invalidate });
-  explorer = createExplorer({ data, scene, camera, controls, canvas: renderer.domElement, buildings, boundary, overview: boundary.overview, invalidate });
+  await baliStyle({ renderer, scene, camera, controls, sun, hemi, sky, skyU, refreshEnv, state, setTime, data, ground, water, buildings, roads, trees, boundary, hooks });
+  explorer = createExplorer({ data, scene, camera, controls, canvas: renderer.domElement, buildings, boundary, overview: boundary.overview });
   explorer.resetView();
   boundary.clampCamera();
   await explorer.openLinkedHome();
   progress(100);
   $('#loading').hidden = true;
   if (import.meta.env.DEV) window.fc = { data, scene, buildings, camera, controls, explorer, THREE };
-  invalidate();
-  // Show the interactive island before loading foliage; a deep link can open
-  // a building even while trees are still on the network.
-  requestAnimationFrame(() => background(async () => {
-    const { buildTrees } = await import('./trees.js');
-    const trees = await buildTrees(quality.low ? lowTreesUrl : undefined, undefined, landmarks.clear);
-    style.addTrees(trees);
-    scene.add(trees);
-    shadowRevision++;
-    invalidate();
-  }));
 }
 
 // ------------------------------------------------------------------ loop
-let lastCameraChange = -Infinity;
-function render(dt) {
-  if (abandoned || !explorer) return;
+const timer = new THREE.Timer();
+timer.connect(document); // no time jump after the tab was hidden
+function render() {
+  timer.update();
+  const dt = Math.min(timer.getDelta(), 0.1);
+  if (!explorer) return;
   explorer.stepCamera();
   controls.update();
   if (!explorer.isFocused()) boundary.clampCamera();
@@ -242,43 +199,32 @@ function render(dt) {
   boundary?.update(dt, { night: state.night, fogColor: scene.fog.color, sunDir: state.sunDir });
   if (water) { water.uniforms.uTime.value += dt; water.uniforms.uFogDensity.value = scene.fog.density; }
   updateShadow();
-  buildings.update(camera, controls.target);
-  if (d < 700 && !quality.low) {
-    ground.requestDetail(invalidate);
-    if (!explorer.isAnimating() && !document.querySelector('#info-card[data-interior]')) style.requestGarden();
-  }
+  if (trees) trees.userData.update(camera.position);
   for (const f of look.frame) f(dt);
-  if (look.render && pixelScale >= .85) look.render(dt); else renderer.render(scene, camera);
-  return explorer.isAnimating() || performance.now() - lastCameraChange < 90;
+  if (look.render) look.render(dt); else renderer.render(scene, camera);
 }
-controls.addEventListener('change', () => {
-  lastCameraChange = performance.now();
-  invalidate();
-});
-THREE.DefaultLoadingManager.onLoad = invalidate;
-renderer.domElement.addEventListener('webglcontextrestored', () => {
-  shadowRevision++;
-  invalidate();
-});
 const viewportObserver = new ResizeObserver(() => {
   const width = viewport.clientWidth, height = viewport.clientHeight;
   if (!width || !height) return;
   camera.aspect = width / height;
   camera.updateProjectionMatrix();
-  resizeBuffer();
-  invalidate();
+  renderer.setSize(width, height);
   for (const resize of look.resize) resize(width, height);
 });
 viewportObserver.observe(viewport);
 
 export async function startIsland() {
+  const stopAnimation = startVisibleAnimation(renderer, render);
   try {
     await boot();
   } catch (error) {
-    abandoned = true;
+    stopAnimation();
+    timer.dispose();
     viewportObserver.disconnect();
     controls.dispose();
     clearTimeout(envTimer);
+    envRT?.dispose();
+    pmrem.dispose();
     renderer.dispose();
     throw error;
   }

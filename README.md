@@ -36,14 +36,9 @@ npm run test:e2e
 
 ## Map performance
 
-The island draws when the camera, selection or scene changes. A stationary map can stay on screen without drawing more frames. The mobile profile uses smaller terrain and foliage files, a lower pixel budget and a single building mesh for the overview. Close views draw visible building groups. Apartment records load by development. Interior geometry and its floor plan load when a visitor chooses **View inside**. Devices without WebGL 2 open a 2D island map with apartment selection and the same rental waitlist.
+Visible 3D views use the original ground textures, full scene data, lighting and animation. Building triangles keep their original order. Each camera pass can skip groups of buildings outside its view, including separate checks for the sun's shadow camera. The renderer shares tree transforms, builds vertex buffers directly and suspends drawing in hidden tabs.
 
-After changing the source island data, regenerate the ground textures and mobile models. The texture generator uses the Chromium installed for the browser tests.
-
-```sh
-node scripts/bake-ground.mjs
-node scripts/build-map-lod.mjs
-```
+Apartment records load by development. The interior model and its floor plan load when a visitor selects **View inside**. Browsers without WebGL 2 can use the flat island map and the same apartment waitlist.
 
 ## Reproduce the apartment data
 

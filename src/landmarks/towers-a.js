@@ -269,7 +269,7 @@ function parapet(s, ring, y, color, rnd, plantShare) {
 }
 
 // ------------------------------------------------------------------ one tower
-function tower(b, s, details, gy, rnd, offset) {
+function tower(b, s, gy, rnd, offset) {
   const marked = ['24/7 Coworking', 'Longevity Clinic', 'ZuForestCity'].includes(b.label);
   const seed = strHash(String(b.id));
   const wall = WALLS[Math.floor(seed * 977) % WALLS.length];
@@ -428,22 +428,22 @@ function tower(b, s, details, gy, rnd, offset) {
     budget -= count;
     used.push(st);
   }
-  s.nearOnly(() => used.forEach((st, no) => {
+  used.forEach((st, no) => {
     const { e, s0, s1, top, first } = st;
     // a thin white blade ties each column of balconies together and throws a shadow down the wall
     const fx = no % 2 ? s1 : s0 - 0.28;
-    proud(details, onEdge(e, fx, fx + 0.28, -0.1, 1.5), gy + first * FLOOR - 1.6, top + 0.5, { color: WHITE }, true, true);
+    proud(s, onEdge(e, fx, fx + 0.28, -0.1, 1.5), gy + first * FLOOR - 1.6, top + 0.5, { color: WHITE }, true, true);
     const zig = Math.min(0.9, (s1 - s0) * 0.17);
     let level = 0;
     for (let f = first; gy + f * FLOOR < top - 1.5; f += 2, level++) {
       const y = gy + f * FLOOR - 0.15;
       const shift = (level + (no >> 1)) % 2 ? zig : 0;
       const a = s0 + shift, z = s1 - zig + shift, d = 1.4;
-      proud(details, onEdge(e, a, z, -0.1, d), y, y + 0.32, { color: WHITE }, true, true);
-      if (rnd() < (f < 11 ? 0.95 : 0.8)) hedge(details, e, a + 0.08, z - 0.08, d, y + 0.28, LEAF[Math.floor(rnd() * LEAF.length)], marked ? 3 : 2, rnd);
-      else proud(details, onEdge(e, a, z, d - 0.16, d), y + 0.32, y + 1.2, { color: WHITE });
+      proud(s, onEdge(e, a, z, -0.1, d), y, y + 0.32, { color: WHITE }, true, true);
+      if (rnd() < (f < 11 ? 0.95 : 0.8)) hedge(s, e, a + 0.08, z - 0.08, d, y + 0.28, LEAF[Math.floor(rnd() * LEAF.length)], marked ? 3 : 2, rnd);
+      else proud(s, onEdge(e, a, z, d - 0.16, d), y + 0.32, y + 1.2, { color: WHITE });
     }
-  }));
+  });
 
   // ---- sky gardens: deep planted slabs a few floors apart
   const gardenFaces = edges.filter((e) => !e.r0 && !e.r1 && e.L >= 4.5 && !stripes.some((st) => st.e === e));
@@ -489,10 +489,8 @@ function tower(b, s, details, gy, rnd, offset) {
 
 export function build({ buildings, part, groundAt, random, geom2d }) {
   for (const b of buildings) {
-    const surface = part(b);
-    const s = batched(surface), details = batched(surface);
-    tower(b, s, details, groundAt(b.r[0][0], b.r[0][1]), random(b), geom2d.offset);
+    const s = batched(part(b));
+    tower(b, s, groundAt(b.r[0][0], b.r[0][1]), random(b), geom2d.offset);
     s.flush();
-    surface.nearOnly(() => details.flush());
   }
 }

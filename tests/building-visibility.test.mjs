@@ -63,52 +63,45 @@ test('a multi-block highlight and its representative follow the visible parts of
   assert.equal(layer.pick(ray).b, lead);
 });
 
-test('overview, cell and cutaway draws keep the same material and exact selectable facade', () => {
-  const front = tower('front', 0), back = tower('back', 2000);
+test('each camera pass preserves full geometry and can trim offscreen ends of the original index', () => {
+  const front = tower('front', 0), back = tower('back', 2000), neighbor = tower('neighbor', 30);
   const points = [0, 0, 0, 10, 0, 0, 0, 30, 0, 10, 30, 0];
-  const part = {
+  const facade = {
     P: points, N: points.map(() => 0), UV: Array(8).fill(0), C: Array(12).fill(1),
-    M: Array(16).fill(0), I: [0, 1, 2, 1, 3, 2], nearRanges: [[3, 6]],
+    M: Array(16).fill(0), I: [0, 1, 2, 1, 3, 2],
   };
-  const landmarks = { parts: new Map([[front, part]]), scenery: [] };
-  const layer = buildBuildings({ buildings: [front, back] }, landmarks, { low: true });
-  const original = layer.mesh.geometry.index.array.slice();
-  const camera = new THREE.PerspectiveCamera(42, 1, 1, 20000);
-  const target = new THREE.Vector3(5, 12, 0);
-  function drawing() {
-    const drawn = [];
-    camera.updateMatrixWorld();
-    layer.mesh.updateMatrixWorld(true);
-    const frustum = new THREE.Frustum().setFromProjectionMatrix(
-      new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
-    layer.mesh.traverseVisible(cell => {
-      if (!cell.isMesh || !camera.layers.test(cell.layers) || !cell.intersectsFrustum(frustum)) return;
-      assert.equal(cell.material, layer.mesh.material);
-      assert.equal(cell.geometry.getAttribute('position'), layer.mesh.geometry.getAttribute('position'));
-      const { start, count } = cell.geometry.drawRange;
-      drawn.push(Array.from(cell.geometry.index.array.subarray(start, start + count)));
-    });
-    return drawn;
+  const layer = buildBuildings({ buildings: [front, neighbor, back] },
+    { parts: new Map([[front, facade]]), scenery: [] });
+  const { mesh } = layer;
+  const geometry = mesh.geometry;
+  const full = geometry.index.array.slice();
+  const firstBack = full.findIndex((_, index) => index % 3 === 0 && layer.pickAt(index / 3) === back);
+  assert.ok(firstBack > 6);
+  function camera(x, z, targetX) {
+    const eye = new THREE.PerspectiveCamera(42, 1, 1, 20000);
+    eye.position.set(x, z * .35, z);
+    eye.lookAt(targetX, 10, 0);
+    eye.updateMatrixWorld();
+    return eye;
   }
+  const overview = camera(500, 6500, 1000), near = camera(5, 140, 5), sun = camera(2005, 200, 2005);
+  const range = () => ({ ...geometry.drawRange });
+  mesh.onBeforeRender(null, null, overview);
+  assert.deepEqual(range(), { start: 0, count: full.length });
+  mesh.onBeforeShadow(null, mesh, near, sun);
+  assert.deepEqual(range(), { start: firstBack, count: full.length - firstBack });
+  mesh.onAfterShadow();
+  mesh.onBeforeRender(null, null, near);
+  assert.deepEqual(range(), { start: 0, count: firstBack });
+  mesh.onAfterRender();
+  assert.deepEqual(range(), { start: 0, count: Infinity });
+  assert.deepEqual(geometry.index.array, full);
+});
 
-  camera.position.set(5, 1800, 5000);
-  camera.lookAt(target);
-  layer.update(camera, target);
-  assert.deepEqual(drawing(), [[...original.slice(0, 3), ...original.slice(6)]]);
-  camera.position.set(5, 12, 140);
-  camera.lookAt(target);
-  layer.update(camera, target);
-  assert.deepEqual(drawing(), [Array.from(original.slice(0, 6))]);
-
-  camera.position.set(5, 1800, 5000);
-  camera.lookAt(target);
-  layer.update(camera, target);
-  layer.setHiddenBuilding(front);
-  const hidden = drawing();
-  assert.ok(hidden.every(indices => indices.every(i => i === 0 || i >= 4)));
-  assert.equal(layer.pickAt(0), null);
-  assert.deepEqual(layer.facadeGeometry(front).index.array, original.slice(0, 6));
-  layer.setHiddenBuilding(null);
-  assert.deepEqual(layer.mesh.geometry.index.array, original);
-  assert.deepEqual(drawing(), [[...original.slice(0, 3), ...original.slice(6)]]);
+test('building indices follow source order when footprints in the same cell are separated in the source', () => {
+  const first = tower('first', 0), second = tower('second', 2000), third = tower('third', 20);
+  const layer = buildBuildings({ buildings: [first, second, third] });
+  const order = new Set();
+  for (let i = 0; i < layer.mesh.geometry.index.count; i += 3) order.add(layer.pickAt(i / 3).id);
+  assert.deepEqual([...order], ['first', 'second', 'third']);
 });
