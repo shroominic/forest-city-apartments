@@ -1,8 +1,8 @@
 # Forest City rentals
 
-Select a tower on Forest City Island 1, then click an apartment on its exterior. Choose **View inside** to see a 3D cutaway of a published typical apartment. Point to a room, or tap it, to see its name. The island stays visible. Close the interior to return to the same camera position, or choose **Join rental waitlist** for that home. Visitors can also select an apartment with the keyboard.
+The live rental map is part of nomads.city. Select a tower on Forest City Island 1, choose **View apartments**, then click an apartment on its exterior. Choose **View inside** to see a 3D cutaway of a published typical apartment. Point to a room, or tap it, to see its name. The island stays visible. Close the interior to return to the same camera position, or choose **Join rental waitlist** for that home. Visitors can also select an apartment with the keyboard.
 
-[Open the rental map](https://forest-city-apartments.shroominic.workers.dev/) · [View inside Regalia Park F 902](https://forest-city-apartments.shroominic.workers.dev/?home=regalia-park-f-902&view=inside)
+[Open the rental map](https://nomads.city/) · [View inside Regalia Park F 902](https://nomads.city/?home=regalia-park-f-902&view=inside)
 
 ## Coverage and source limits
 
@@ -55,7 +55,7 @@ node scripts/build_rental_inventory.mjs
 
 ## Deployment and waitlist access
 
-This fork deploys to the `forest-city-apartments` Cloudflare Worker. The production waitlist uses the `RENTAL_DB` D1 binding. An authenticated administrator can inspect `rental_waitlist` in the Cloudflare D1 console. The public endpoint accepts an email and a unit ID. Repeated requests for the same email and home create one entry.
+This fork retains the original client and its API for existing sessions. Its public entry redirects to nomads.city and preserves apartment bookmarks. Current site development is in [zucity/nomads-city](https://github.com/zucity/nomads-city). The production waitlist uses the `RENTAL_DB` D1 binding. An authenticated administrator can inspect `rental_waitlist` in the Cloudflare D1 console. The public endpoint accepts an email and a unit ID. Repeated requests for the same email and home create one entry.
 
 ```sh
 wrangler d1 execute RENTAL_DB --remote --file worker/rental-schema.sql

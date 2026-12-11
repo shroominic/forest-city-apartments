@@ -99,6 +99,20 @@ test('rate-limited and unavailable writes give safe retry responses; static and 
   assert.equal(await (await send(new Request(new URL('/', url)))).text(), 'static');
 });
 
+test('old rental bookmarks open the same home on nomads.city while existing clients retain their assets', async t => {
+  const { send } = fixture(t);
+  const legacy = 'https://forest-city-apartments.shroominic.workers.dev';
+  for (const path of ['/', '/index.html?lang=zh&home=regalia-park-f-902&view=inside']) {
+    const old = new URL(path, legacy);
+    for (const method of ['GET', 'HEAD']) {
+      const response = await send(new Request(old, { method }));
+      assert.equal(response.status, 302);
+      assert.equal(response.headers.get('Location'), 'https://nomads.city/' + old.search);
+    }
+  }
+  assert.equal(await (await send(new Request(legacy + '/data/scene.json'))).text(), 'static');
+});
+
 test('local middleware persists the same request to a private SQLite file', async t => {
   const root = mkdtempSync(join(tmpdir(), 'rental-dev-'));
   const server = createServer();
