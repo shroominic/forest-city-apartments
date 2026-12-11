@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { GROUND_Y } from '../geo.js';
 import { hAt } from '../terrain.js';
 import { geom2d } from '../landmarks/kit.js';
-import { unitsOnFloor } from './inventory.js';
+import { unitsOnFloor } from './building-record.js';
 
 const STACK_COLORS = ['#7ac9bc', '#b8ded0', '#8fb6c4', '#92cfc7', '#cbe4d3'].map(hex => new THREE.Color(hex));
 const SELECTED = new THREE.Color('#ffab39');

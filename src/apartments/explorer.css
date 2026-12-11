@@ -28,7 +28,7 @@ body {
   overflow: hidden;
   background: #d3e3da;
 }
-#app { position: absolute; inset: 0; }
+#app { position: absolute; top: 0; right: 0; bottom: 0; left: 0; }
 #app canvas {
   display: block;
   touch-action: none;
@@ -189,8 +189,24 @@ button { cursor: pointer; }
 dialog button:disabled { opacity: .6; cursor: wait; }
 dialog {
   width: min(355px, calc(100% - 28px));
+  max-height: 90vh;
   max-height: 90dvh;
   padding: 24px;
+}
+dialog:not([open]) { display: none; }
+.waitlist-overlay {
+  position: fixed;
+  top: 0; right: 0; bottom: 0; left: 0;
+  z-index: 10;
+  display: grid;
+  place-items: center;
+  background: #12392c75;
+}
+.waitlist-overlay dialog[open] {
+  display: block;
+  position: relative;
+  margin: 0;
+  overflow: auto;
 }
 dialog::backdrop { background: #12392c75; }
 dialog label { display: block; margin: 17px 0 5px; font-size: 13px; font-weight: 620; }
@@ -220,7 +236,7 @@ dialog [role="status"]:not(:empty), dialog [role="alert"]:not(:empty) { margin-t
 #loading {
   position: absolute;
   z-index: 2;
-  inset: 0;
+  top: 0; right: 0; bottom: 0; left: 0;
   display: grid;
   place-content: center;
   justify-items: center;
@@ -235,3 +251,20 @@ dialog [role="status"]:not(:empty), dialog [role="alert"]:not(:empty) { margin-t
   .masthead { padding: 8px 11px; gap: 7px; }
   #info-card { bottom: calc(env(safe-area-inset-bottom) + 20px); padding: 13px 15px; }
 }
+
+#apartment-status {
+  position: absolute;
+  left: 50%;
+  top: 58px;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 5px 12px;
+  max-width: calc(100% - 24px);
+  border-radius: 6px;
+  font-size: 13px;
+  text-align: center;
+  background: var(--paper);
+  box-shadow: var(--shadow);
+  pointer-events: none;
+}
+#apartment-status:empty { display: none; }

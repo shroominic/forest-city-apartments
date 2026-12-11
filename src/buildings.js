@@ -4,6 +4,7 @@ import { LineSegmentsGeometry } from 'three/addons/lines/LineSegmentsGeometry.js
 import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
 import { GROUND_Y, strHash } from './geo.js';
 import { hAt } from './terrain.js';
+import { addBuildingCells, buildingCells } from './building-cells.js';
 
 // kind: 0 generic, 1 tower, 2 house, 3 industrial, 4 commercial/hotel/school, 5 shed/roof, 6 curtain-wall tower, 7 ribbon facade
 function kindOf(b) {
@@ -40,8 +41,10 @@ const ROOFS = {
 const VILLA_WALL = [[0.76, 0.72, 0.63], [0.69, 0.66, 0.59], [0.8, 0.78, 0.72]];
 const VILLA_ROOF = [[0.085, 0.095, 0.11], [0.13, 0.125, 0.12], [0.23, 0.2, 0.17]];
 
-export function buildBuildings(data, landmarks = { parts: new Map(), scenery: [] }) {
-  const P = [], N = [], UV = [], C = [], M = [], I = [];
+function assembleBuildings(data, landmarks, low) {
+  let P, N, UV, C, M, I;
+  const parts = [];
+  let vertexCount = 0, indexCount = 0;
   const ranges = []; // [firstIndex, lastIndex, building]
   const boxes = []; // per range: minX, minY, minZ, maxX, maxY, maxZ (ray prefilter for hover)
   const v2 = (r) => { const a = []; for (let i = 0; i < r.length; i += 2) a.push(new THREE.Vector2(r[i], r[i + 1])); return a; };
@@ -112,15 +115,21 @@ export function buildBuildings(data, landmarks = { parts: new Map(), scenery: []
     cap(top, [], () => GROUND_Y + H, rc, seed, 6, 1);
   };
 
-  // hand-made geometry (src/landmarks) goes into the same mesh, so picking, highlight and shadows just work
-  const append = (s) => {
-    const base = P.length / 3;
-    for (const [to, from] of [[P, s.P], [N, s.N], [UV, s.UV], [C, s.C], [M, s.M]]) for (let i = 0; i < from.length; i++) to.push(from[i]);
-    for (let i = 0; i < s.I.length; i++) I.push(base + s.I[i]);
+  // Keep the source parts until their exact sizes are known. Writing directly to
+  // the final GPU arrays avoids a second full-size copy of all landmark triangles.
+  const addPart = part => {
+    parts.push(part);
+    vertexCount += part.P.length / 3;
+    indexCount += part.I.length;
   };
 
-  for (const b of data.buildings) {
-    const first = I.length, firstVert = P.length;
+  const drawRanges = [];
+  const corner = new THREE.Vector3();
+  const addBuilding = (b, box, nearRanges) => {
+    const first = indexCount;
+    const made = landmarks.parts.get(b);
+    const part = made || { P: [], N: [], UV: [], C: [], M: [], I: [] };
+    ({ P, N, UV, C, M, I } = part);
     const seed = strHash(String(b.id));
     const kind = kindOf(b);
     const wallSet = b.st === 'villa' ? VILLA_WALL : WALLS[kind], roofSet = b.st === 'villa' ? VILLA_ROOF : ROOFS[kind];
@@ -130,9 +139,10 @@ export function buildBuildings(data, landmarks = { parts: new Map(), scenery: []
     const gy = GROUND_Y + hAt(rings[0][0].x, rings[0][0].y);
     const y0 = gy + (b.mh || 0) - (b.mh ? 0 : 1.2);
     const top = gy + b.h;
-    const made = landmarks.parts.get(b);
     if (made) {
-      append(made);
+      if (low && made.nearRanges) {
+        for (const [start, end] of made.nearRanges) nearRanges.push([first + start, first + end]);
+      }
     } else if (b.st === 'carnelian') {
       carnelian(rings[0], b.h, wc, rc, seed);
     } else if (b.st === 'gallery') {
@@ -200,31 +210,70 @@ export function buildBuildings(data, landmarks = { parts: new Map(), scenery: []
         cap(cr[0], cr.slice(1), () => top + b.crown.dh, rc, seed, kind, 1);
       }
     }
-    ranges.push([first, I.length - 1, b]);
+    addPart(part);
+    ranges.push([first, indexCount - 1, b]);
     let x0 = Infinity, y0b = Infinity, z0 = Infinity, x1 = -Infinity, y1b = -Infinity, z1 = -Infinity;
-    for (let i = firstVert; i < P.length; i += 3) {
+    for (let i = 0; i < P.length; i += 3) {
       const x = P[i], y = P[i + 1], z = P[i + 2];
       if (x < x0) x0 = x; if (x > x1) x1 = x;
       if (y < y0b) y0b = y; if (y > y1b) y1b = y;
       if (z < z0) z0 = z; if (z > z1) z1 = z;
     }
     boxes.push(x0, y0b, z0, x1, y1b, z1);
+    if (indexCount > first) {
+      box.expandByPoint(corner.set(x0, y0b, z0));
+      box.expandByPoint(corner.set(x1, y1b, z1));
+    }
+  };
+  for (const cell of buildingCells(data.buildings)) {
+    const first = indexCount;
+    const box = new THREE.Box3();
+    const nearRanges = [];
+    for (const building of cell) addBuilding(building, box, nearRanges);
+    if (indexCount > first) drawRanges.push({ first, end: indexCount, box, nearRanges });
   }
-  for (const s of landmarks.scenery) append(s); // after the last range: never picked
+  for (const scenery of landmarks.scenery) {
+    if (!scenery.I.length) continue;
+    const first = indexCount;
+    addPart(scenery);
+    const box = new THREE.Box3();
+    for (let i = 0; i < scenery.P.length; i += 3) box.expandByPoint(corner.fromArray(scenery.P, i));
+    drawRanges.push({ first, end: indexCount, box });
+  }
 
   const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
-  g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3));
-  g.setAttribute('uv', new THREE.Float32BufferAttribute(UV, 2));
-  g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3));
-  g.setAttribute('aMeta', new THREE.Float32BufferAttribute(M, 4));
-  g.setIndex(I);
-  const index = g.getIndex().setUsage(THREE.DynamicDrawUsage);
-  g.computeBoundingSphere();
+  const attributes = [['position', 'P', 3], ['normal', 'N', 3], ['uv', 'UV', 2], ['color', 'C', 3], ['aMeta', 'M', 4]];
+  for (const [name, key, size] of attributes) {
+    const buffer = new Float32Array(vertexCount * size);
+    let offset = 0;
+    for (const part of parts) {
+      buffer.set(part[key], offset);
+      offset += part[key].length;
+    }
+    g.setAttribute(name, new THREE.BufferAttribute(buffer, size));
+  }
+  const indices = vertexCount >= 65536 ? new Uint32Array(indexCount) : new Uint16Array(indexCount);
+  let base = 0, cursor = 0;
+  for (const part of parts) {
+    for (const i of part.I) indices[cursor++] = base + i;
+    base += part.P.length / 3;
+  }
+  g.setIndex(new THREE.BufferAttribute(indices, 1).setUsage(THREE.DynamicDrawUsage));
+  g.boundingBox = new THREE.Box3();
+  for (const { box } of drawRanges) g.boundingBox.union(box);
+  g.boundingSphere = g.boundingBox.getBoundingSphere(new THREE.Sphere());
 
+  return { g, ranges, boxes: Float32Array.from(boxes), drawRanges };
+}
+
+export function buildBuildings(data, landmarks = { parts: new Map(), scenery: [] }, { low = false } = {}) {
+  const { g, ranges, boxes: BOX, drawRanges } = assembleBuildings(data, landmarks, low);
+  const index = g.getIndex();
+  const customShader = landmarks.glsl || '';
+  const handmade = new Set(landmarks.parts.keys());
   const uniforms = { uNight: { value: 0 }, uDetail: { value: 1 } };
   const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.86, metalness: 0.0, envMapIntensity: 1.0 });
-  mat.customProgramCacheKey = () => 'buildings' + (landmarks.glsl || '');
+  mat.customProgramCacheKey = () => 'buildings' + customShader;
   mat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, uniforms);
     sh.vertexShader = sh.vertexShader
@@ -243,7 +292,7 @@ export function buildBuildings(data, landmarks = { parts: new Map(), scenery: []
           float seed = vMeta.x, kind = vMeta.y, roof = vMeta.z, bh = vMeta.w;
           if (kind > 8.5) {
             // 'custom' facade of one landmark model: its code sets diffuseColor.rgb, fcWin and (night) fcLit
-            ${landmarks.glsl || ''}
+            ${customShader}
           } else if (kind > 7.5) {
             // 'plain': nothing to add
           } else if (roof < 0.5 && kind > 5.5 && uDetail > 0.5) {
@@ -351,6 +400,7 @@ export function buildBuildings(data, landmarks = { parts: new Map(), scenery: []
   const mesh = new THREE.Mesh(g, mat);
   mesh.name = 'buildings';
   mesh.castShadow = true; mesh.receiveShadow = true;
+  const updateCells = addBuildingCells(mesh, drawRanges);
 
   let hiddenBuilding = null, savedIndices = null;
   const pickAt = (faceIndex) => {
@@ -364,9 +414,9 @@ export function buildBuildings(data, landmarks = { parts: new Map(), scenery: []
     }
     return null;
   };
-  // ---- picking: slab-test every building box, then test triangles only for the boxes the ray enters,
-  // nearest first. About 22k boxes take well under a millisecond, so one pick per frame is cheap.
-  const BOX = Float32Array.from(boxes);
+  // Only island buildings are interactive. Test their boxes before intersecting triangles.
+  const pickable = [];
+  for (let i = 0; i < ranges.length; i++) if (ranges[i][2].isl) pickable.push(i);
   const posArr = g.getAttribute('position').array, idxArr = index.array;
   const va = new THREE.Vector3(), vb = new THREE.Vector3(), vc = new THREE.Vector3(), hitP = new THREE.Vector3();
   const candT = [], candI = [], order = [];
@@ -375,8 +425,9 @@ export function buildBuildings(data, landmarks = { parts: new Map(), scenery: []
     const o = ray.origin, d = ray.direction;
     const ix = 1 / d.x, iy = 1 / d.y, iz = 1 / d.z;
     candT.length = candI.length = order.length = 0;
-    for (let r = 0, j = 0; r < ranges.length; r++, j += 6) {
-      if (!ranges[r][2].isl || ranges[r][2] === hiddenBuilding) continue;
+    for (const r of pickable) {
+      if (ranges[r][2] === hiddenBuilding) continue;
+      const j = r * 6;
       let a = (BOX[j] - o.x) * ix, b = (BOX[j + 3] - o.x) * ix;
       let tmin = a < b ? a : b, tmax = a < b ? b : a;
       a = (BOX[j + 1] - o.y) * iy; b = (BOX[j + 4] - o.y) * iy;
@@ -430,7 +481,7 @@ export function buildBuildings(data, landmarks = { parts: new Map(), scenery: []
   // the record that stands for the complex: the tallest one that carries its name
   for (const [name, list] of members) lead.set(name, list.filter((b) => b.label === name).sort((a, b) => b.h - a.h)[0] || list[0]);
   const complexName = (b) => complexOf.get(b) || null;
-  const shapes = new Map(); // highlight geometry, built once per selection
+  const shapes = new Map(); // Keep recently hovered geometry within a fixed memory budget.
   let selected = null;
   const indexOf = new Map(ranges.map((r, i) => [r[2], i]));
   const topOf = (b) => Math.max(...(members.get(complexOf.get(b)) || [b]).map((m) => BOX[indexOf.get(m) * 6 + 4])); // roof height
@@ -462,20 +513,40 @@ export function buildBuildings(data, landmarks = { parts: new Map(), scenery: []
     geo.setAttribute('position', new THREE.BufferAttribute(arr, 3));
     // detailed hand-made models get the warm fill only: their thousands of edges would draw as white noise
     let lines = null;
-    if (!list.some((m) => landmarks.parts.has(m))) {
+    if (!list.some((m) => handmade.has(m))) {
       const edges = new THREE.EdgesGeometry(geo, 25);
       lines = new LineSegmentsGeometry().setPositions(edges.getAttribute('position').array);
       edges.dispose();
     }
     return { geo, lines };
   };
+  let lastCamera, lastTarget;
+  function update(camera = lastCamera, target = lastTarget) {
+    if (!camera || !updateCells) return;
+    lastCamera = camera;
+    lastTarget = target;
+    updateCells(camera, target, rangeOf.get(hiddenBuilding)?.[0], rangeOf.get(selected)?.[0]);
+  }
   const select = (b) => {
     if (b === hiddenBuilding) b = null;
     if (b === selected) return;
     selected = b;
+    update();
     if (!b || !rangeOf.has(b)) { highlight.visible = false; return; }
-    if (!shapes.has(b)) shapes.set(b, shapeOf(b));
-    const { geo, lines } = shapes.get(b);
+    let shape = shapes.get(b);
+    if (shape) {
+      shapes.delete(b);
+    } else {
+      if (shapes.size >= 8) {
+        const [oldest, previous] = shapes.entries().next().value;
+        previous.geo.dispose();
+        previous.lines?.dispose();
+        shapes.delete(oldest);
+      }
+      shape = shapeOf(b);
+    }
+    shapes.set(b, shape);
+    const { geo, lines } = shape;
     fillMesh.geometry = ghostMesh.geometry = geo;
     outline.visible = !!lines;
     if (lines) outline.geometry = lines;
@@ -500,6 +571,7 @@ export function buildBuildings(data, landmarks = { parts: new Map(), scenery: []
       index.addUpdateRange(first, savedIndices.length);
     }
     index.needsUpdate = true;
+    update();
 
     // A cached complex highlight may include the changed block.
     for (const changed of [previous, next]) {
@@ -524,5 +596,5 @@ export function buildBuildings(data, landmarks = { parts: new Map(), scenery: []
     }
     return hit;
   };
-  return { mesh, uniforms, pickAt, pick: pickWhole, select, highlight, topOf, complexName, setHiddenBuilding, facadeGeometry, count: data.buildings.length };
+  return { mesh, update, uniforms, pickAt, pick: pickWhole, select, highlight, topOf, complexName, setHiddenBuilding, facadeGeometry, count: data.buildings.length };
 }

@@ -1,3 +1,4 @@
+import { apartmentChunks } from './scripts/apartment-chunks.mjs';
 import { defineConfig } from 'vite';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -22,7 +23,7 @@ function islandAssets() {
 }
 
 export default defineConfig({
-  plugins: [islandAssets(), rentalDev()],
+  plugins: [apartmentChunks(), islandAssets(), rentalDev()],
   server: {
     port: 5183, strictPort: true, host: '127.0.0.1',
     fs: { deny: ['.env', '.env.*', '*.{crt,pem}', '**/.git/**', '**/private/**'] },
@@ -30,5 +31,5 @@ export default defineConfig({
     // (public/ stays watched: Vite only serves public files that its watcher knows about)
     watch: { ignored: ['**/attempts/**', `${import.meta.dirname}/data/**`, '**/export/**', '**/private/**'] },
   },
-  build: { copyPublicDir: false, target: 'es2022', chunkSizeWarningLimit: 4000 },
+  build: { copyPublicDir: false, target: ['es2020', 'safari14'], chunkSizeWarningLimit: 4000 },
 });

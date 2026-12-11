@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { GROUND_Y } from '../geo.js';
 import { hAt } from '../terrain.js';
-import { getUnit, unitsOnFloor } from './inventory.js';
+import { getUnit, unitsOnFloor } from './building-record.js';
 
 // The same lookup colors and picks the real windows, balconies and roof. Where
 // a balcony extends past the plan, assign it to the closest modeled apartment.

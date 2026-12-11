@@ -21,11 +21,13 @@ const DRAFTS = import.meta.env.DEV
   : {};
 
 /** { parts: Map(building -> soup), scenery: [soup], info: { id: { center, radius, height, triangles } } } */
-export async function loadLandmarks(data) {
+export async function loadLandmarks(data, { low = false } = {}) {
   const out = { parts: new Map(), scenery: [], info: {}, glsl: '', objects: [], clear: [] };
   // dev only: ?lm=<id>[,<id>...] loads just those models, so work on one cannot break another
   const only = import.meta.env.DEV ? new URLSearchParams(location.search).get('lm')?.split(',') : null;
-  const list = only ? Object.entries({ ...LOADERS, ...DRAFTS }).filter(([id]) => only.includes(id)) : Object.entries(LOADERS);
+  const list = only ? Object.entries({ ...LOADERS, ...DRAFTS }).filter(([id]) => only.includes(id)) : Object.entries(LOADERS).filter(
+    ([id]) => !low || ['carnelian', 'marina-hotel', 'towers-a'].includes(id)
+  );
   for (const [id, load] of list) {
     try {
       const model = await load();

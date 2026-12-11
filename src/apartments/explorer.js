@@ -1,22 +1,37 @@
 import * as THREE from 'three';
-import { createInventory, getUnit } from './inventory.js';
-import { createFacadeSelection } from './facade.js';
-import { createInterior } from './interior.js';
-import { roomNameAt } from './interior-room.js';
-import { fitInterior } from './interior-fit.js';
-import { getInteriorPlan } from './interior-catalog.js';
-import { createPanel } from './panel.js';
-import { createWaitlist } from './waitlist.js';
-import { getVerifiedApartmentNumber, rentalUnitLabel } from './unit-address.js';
+import { pins, loadDevelopment } from 'virtual:apartments/overview';
+import { rentalUnitLabel } from './unit-address.js';
+import { buildingSlug, linkedHome, setHomeLink } from './home-link.js';
 
 const $ = (id) => document.getElementById(id);
-const buildingSlug = (b) => (b.label + '-' + b.block).toLowerCase().replace(/[^a-z0-9]+/g, '-');
 
-export function createExplorer({ data, scene, camera, controls, canvas, buildings, boundary, overview }) {
-  const records = createInventory(data);
-  const byId = new Map(records.map((b) => [b.id, b]));
-  const facade = createFacadeSelection(scene);
-  const interior = createInterior({ scene, buildings, data });
+export function createExplorer({ data, scene, camera, controls, canvas, buildings, boundary, overview, invalidate = () => {} }) {
+  const byId = new Map();
+  for (const [label, entries] of Object.entries(pins)) {
+    for (const [id, x, y] of entries) byId.set(id, { id, label, center: [x, y] });
+  }
+  const records = [];
+  for (const [sceneIndex, raw] of data.buildings.entries()) {
+    const pin = byId.get(raw.id);
+    if (!pin) continue;
+    Object.assign(pin, {
+      sceneIndex, heightM: raw.h, block: raw.blk, kind: raw.st === 'villa' ? 'villa' : 'tower',
+      name: pin.label + ' · ' + raw.blk,
+    });
+    records.push(pin);
+  }
+
+  let facade, panel, planFor, getUnit, interior, roomNameAt;
+  let revision = 0;
+  const status = document.createElement('p');
+  status.id = 'apartment-status';
+  status.setAttribute('role', 'status');
+  canvas.parentElement.after(status);
+  function cancelPending() {
+    revision++;
+    status.textContent = '';
+    panel?.loadingInterior(false);
+  }
   const raycaster = new THREE.Raycaster();
   const pointer = new THREE.Vector2();
   const tip = $('tooltip'),
@@ -27,13 +42,12 @@ export function createExplorer({ data, scene, camera, controls, canvas, building
     islandPose = null,
     exteriorPose = null,
     interiorPlan = null,
-    interiorFit = null,
+    loadPlan = null,
     planRoot = null,
     flight = null;
   let facadeBounds = null,
     markerAnchor = null,
     keyboardBuilding = -1;
-  const panel = createPanel({ closeInfo, openInterior, waitlist: createWaitlist() });
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   canvas.tabIndex = 0;
   canvas.setAttribute('role', 'application');
@@ -49,6 +63,7 @@ export function createExplorer({ data, scene, camera, controls, canvas, building
     camera.updateProjectionMatrix();
     controls.update();
     camera.updateMatrixWorld();
+    invalidate();
   }
   const capture = () => ({
     position: camera.position.clone(),
@@ -94,6 +109,7 @@ export function createExplorer({ data, scene, camera, controls, canvas, building
   const lastCamera = new THREE.Matrix4(),
     lastProjection = new THREE.Matrix4();
   function mark(record, pointOnFacade = null) {
+    invalidate();
     markerAnchor = null;
     marker.hidden = true;
     if (!record || (unit && !pointOnFacade)) return;
@@ -132,21 +148,40 @@ export function createExplorer({ data, scene, camera, controls, canvas, building
       'translate(' + Math.round(x) + 'px,' + Math.round(y - 13) + 'px) translate(-50%,-100%)';
   }
 
-  function setHomeLink(home, inside = false) {
-    const url = new URL(location.href);
-    if (inside && home) url.searchParams.set('view', 'inside');
-    else url.searchParams.delete('view');
-    if (home) url.searchParams.set('home', home);
-    else url.searchParams.delete('home');
-    if (url.href !== location.href) history.replaceState(history.state, '', url);
-  }
   function clearHover() {
     tip.hidden = true;
     canvas.classList.remove('over');
-    facade.hover(null);
+    facade?.hover(null);
     buildings.select(null);
+    invalidate();
   }
-  function openBuilding(record, linkedUnit = null) {
+  async function requestBuilding(pin, linkedPosition = null, inside = false) {
+    cancelPending();
+    const current = revision;
+    status.textContent = 'Loading ' + pin.name + '…';
+    try {
+      const [ui, batch] = await Promise.all([
+        import('./building-selection.js'),
+        loadDevelopment[pin.label](),
+      ]);
+      if (revision !== current) return;
+      const raw = batch.default[pin.id];
+      const record = ui.createBuildingRecord(data, pin.sceneIndex, raw, raw.publishedPlate);
+      const linkedUnit = linkedPosition && ui.getUnit(record, linkedPosition.floor, linkedPosition.stack);
+      if (!facade) {
+        ({ facade, panel, planFor } = ui.createBuildingSelection(scene, { closeInfo, openInterior, cancelPending }));
+        getUnit = ui.getUnit;
+      }
+      status.textContent = '';
+      openBuilding(record, linkedUnit);
+      if (inside && linkedUnit) await openInterior(false);
+    } catch (error) {
+      if (revision !== current) return;
+      console.error(error);
+      status.textContent = 'Building data could not load. Reload the page to try again.';
+    }
+  }
+  function openBuilding(record, linkedUnit) {
     flight = null;
     if (!building) islandPose = capture();
     unit = null;
@@ -170,44 +205,50 @@ export function createExplorer({ data, scene, camera, controls, canvas, building
     else setHomeLink(null);
   }
   function openLinkedHome() {
-    const params = new URL(location.href).searchParams;
-    const slug = params.get('home');
-    if (!slug) return;
-    const record = records.find((b) => slug.startsWith(buildingSlug(b) + '-'));
-    if (!record) return;
-    const number = slug.slice(buildingSlug(record).length + 1);
-    for (let floor = record.firstResidentialFloor; floor <= record.lastResidentialFloor; floor++) {
-      for (let stack = 1; stack <= record.unitsPerFloor; stack++) {
-        if (getVerifiedApartmentNumber(record.id + '/L' + floor + '/U' + stack) === number) {
-          openBuilding(record, getUnit(record, floor, stack));
-          if (params.get('view') === 'inside') openInterior(false);
-          return;
-        }
-      }
-    }
+    const home = linkedHome(records);
+    if (home) return requestBuilding(home.record, home.position, home.inside);
   }
   function selectUnit(next, hit = null) {
+    cancelPending();
     unit = next;
     facade.select(next);
-    interiorPlan = getInteriorPlan(building, next);
-    interiorFit = interiorPlan && fitInterior(building, next, interiorPlan);
-    panel.showUnit(building, next, interiorFit ? interiorPlan : null);
+    loadPlan = planFor(building, next);
+    panel.showUnit(building, next, !!loadPlan);
     mark(building, hit);
     setHomeLink(next.apartmentNumber ? buildingSlug(building) + '-' + next.apartmentNumber : null);
     tip.hidden = true;
   }
-  function openInterior(animate = true) {
-    if (!unit || !interiorFit || exteriorPose) return;
+  async function openInterior(animate = true) {
+    if (!unit || !loadPlan || exteriorPose) return;
+    cancelPending();
+    const current = revision;
+    panel.loadingInterior(true);
+    let view;
+    try {
+      const [renderer, plan] = await Promise.all([import('./interior.js'), loadPlan()]);
+      if (current !== revision) return;
+      interior ??= renderer.createInterior({ scene, buildings, data });
+      interiorPlan = plan.default;
+      roomNameAt = renderer.roomNameAt;
+      view = interior.open(building, unit, interiorPlan);
+      if (!view) throw Error('Interior could not fit this apartment');
+    } catch (error) {
+      if (revision === current) {
+        console.error(error);
+        status.textContent = 'Interior data could not load. Reload the page to try again.';
+      }
+      return;
+    } finally {
+      if (revision === current) panel.loadingInterior(false);
+    }
     flight = null;
-    const view = interior.open(building, unit, interiorPlan, interiorFit);
-    if (!view) return;
     exteriorPose = { ...capture(), marker: markerAnchor?.clone() };
     const { target, radius, bearing, planGroup } = view;
     planRoot = planGroup;
     clearHover();
     facade.setVisible(false);
     mark(null);
-    panel.showInside(true, animate);
+    panel.showInside(true, animate, interiorPlan.sourceUrl);
     const halfFov = THREE.MathUtils.degToRad(camera.fov / 2);
     const halfSpan = Math.min(halfFov, Math.atan(Math.tan(halfFov) * camera.aspect));
     const distance = Math.max(5, radius * 1.15 / Math.sin(halfSpan));
@@ -225,6 +266,7 @@ export function createExplorer({ data, scene, camera, controls, canvas, building
   function closeInterior() {
     flight = null;
     interior.close();
+    interiorPlan = null;
     planRoot = null;
     clearHover();
     controls.maxPolarAngle = Math.PI * 0.485;
@@ -237,6 +279,7 @@ export function createExplorer({ data, scene, camera, controls, canvas, building
   }
 
   function closeInfo() {
+    cancelPending();
     if (exteriorPose) {
       closeInterior();
       return;
@@ -249,6 +292,7 @@ export function createExplorer({ data, scene, camera, controls, canvas, building
     setHomeLink(null);
   }
   function returnToIsland() {
+    cancelPending();
     if (!building) return;
     flight = null;
     if (exteriorPose) closeInterior();
@@ -306,8 +350,9 @@ export function createExplorer({ data, scene, camera, controls, canvas, building
     if (exteriorPose) return showRoomAt(x, y);
     const hit = hitAt(x, y);
     if (hit?.unit) selectUnit(hit.unit, hit.point);
-    else if (hit?.raw) openBuilding(byId.get(hit.raw.id));
+    else if (hit?.raw) requestBuilding(byId.get(hit.raw.id));
     else if (unit) closeInfo();
+    else cancelPending();
   }
 
   let press = null,
@@ -321,7 +366,10 @@ export function createExplorer({ data, scene, camera, controls, canvas, building
   });
   canvas.addEventListener('pointermove', (e) => {
     if (press && Math.hypot(e.clientX - press.x, e.clientY - press.y) > 6) press = null;
-    if (!pointers.size && e.pointerType !== 'touch') hover = { x: e.clientX, y: e.clientY };
+    if (!pointers.size && e.pointerType !== 'touch') {
+      hover = { x: e.clientX, y: e.clientY };
+      invalidate();
+    }
   });
   window.addEventListener('pointerup', (e) => {
     if (!pointers.delete(e.pointerId)) return;
@@ -340,13 +388,14 @@ export function createExplorer({ data, scene, camera, controls, canvas, building
     clearHover();
   });
   controls.addEventListener('start', () => {
+    cancelPending();
     flight = null;
     hover = null;
     clearHover();
   });
 
   window.addEventListener('keydown', (e) => {
-    if ($('waitlist-dialog').open || e.defaultPrevented) return;
+    if ($('waitlist-dialog').hasAttribute('open') || e.defaultPrevented) return;
     if (e.key === 'Escape') {
       if (unit) closeInfo();
       else returnToIsland();
@@ -355,7 +404,7 @@ export function createExplorer({ data, scene, camera, controls, canvas, building
     if (e.target !== canvas || exteriorPose) return;
     const arrows = ['ArrowLeft', 'ArrowRight', 'ArrowDown', 'ArrowUp'];
     if (e.key === 'Enter') {
-      if (!building) openBuilding(records[Math.max(keyboardBuilding, 0)]);
+      if (!building) requestBuilding(records[Math.max(keyboardBuilding, 0)]);
       else if (unit) document.querySelector('#info-card .rental-cta').click();
       else selectUnit(getUnit(building, building.firstResidentialFloor, 1));
       e.preventDefault();
@@ -363,6 +412,7 @@ export function createExplorer({ data, scene, camera, controls, canvas, building
       e.preventDefault();
       const step = e.key === 'ArrowLeft' || e.key === 'ArrowDown' ? -1 : 1;
       if (!building) {
+        cancelPending();
         keyboardBuilding = (keyboardBuilding + step + records.length) % records.length;
         const candidate = records[keyboardBuilding];
         buildings.select(data.buildings[candidate.sceneIndex]);
@@ -392,7 +442,7 @@ export function createExplorer({ data, scene, camera, controls, canvas, building
     hover = null;
     if (exteriorPose) return showRoomAt(x, y);
     const hit = hitAt(x, y);
-    facade.hover(hit?.unit);
+    facade?.hover(hit?.unit);
     buildings.select(hit?.raw || null);
     canvas.classList.toggle('over', !!hit);
     tip.hidden = !hit || (!!unit && unit.id === hit.unit?.id);
@@ -407,5 +457,5 @@ export function createExplorer({ data, scene, camera, controls, canvas, building
     const top = THREE.MathUtils.clamp(y - rect.top + 12, 2, rect.height - tip.offsetHeight - 4);
     tip.style.transform = 'translate(' + left + 'px,' + top + 'px)';
   }
-  return { update, stepCamera, isFocused: () => !!building, resetView, openLinkedHome };
+  return { update, stepCamera, isFocused: () => !!building, isAnimating: () => !!flight, resetView, openLinkedHome };
 }

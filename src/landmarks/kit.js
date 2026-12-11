@@ -55,6 +55,12 @@ export function surface(s) {
     return s.P.length / 3 - 1;
   };
   const api = {
+    // These attached details can disappear together when the building is small on screen.
+    nearOnly(draw) {
+      const start = s.I.length;
+      draw();
+      if (s.I.length > start) (s.nearRanges ??= []).push([start, s.I.length]);
+    },
     /** One flat triangle; points are THREE.Vector3 in world space, counter-clockwise seen from the front. */
     tri(p0, p1, p2, o = {}) {
       const st = style({ ...o, facade: 'plain' });

@@ -1,11 +1,4 @@
-import plates from './published-plates.json' with { type: 'json' };
-
-export function getPublishedPlate(sceneBuilding) {
-  return plates[sceneBuilding.id] ?? null;
-}
-
-export function getDevelopmentEvidence(sceneBuilding) {
-  const plate = getPublishedPlate(sceneBuilding);
+export function getDevelopmentEvidence(plate) {
   if (!plate) return [];
   return [{
     title: 'Country Garden Pacificview · Forest City floor-plan brochure',

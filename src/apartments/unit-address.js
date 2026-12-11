@@ -8,6 +8,15 @@ export function getVerifiedApartmentNumber(unitId) {
   return confirmedNumbers.get(unitId) ?? null;
 }
 
+export function findVerifiedPosition(buildingId, apartmentNumber) {
+  for (const [id, number] of confirmedNumbers) {
+    if (number !== apartmentNumber) continue;
+    const [block, floor, stack] = id.split('/');
+    if (block === buildingId) return { floor: Number(floor.slice(1)), stack: Number(stack.slice(1)) };
+  }
+  return null;
+}
+
 export function getUnitPositionLabel(unitId, number, placementSource) {
   const apartment = getVerifiedApartmentNumber(unitId);
   if (apartment) return `Apartment ${apartment}`;

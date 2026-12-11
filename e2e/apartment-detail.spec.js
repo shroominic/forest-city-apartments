@@ -291,6 +291,7 @@ test('apartment 902 opens from its rental link and sends its verified unit ID', 
 test('view inside 902 on the island and return to the same exterior camera', async ({ page, hasTouch }) => {
   await openMap(page, '/?home=regalia-park-f-902');
   const card = page.locator('#info-card');
+  await expect(card).toHaveAttribute('data-unit-id', 'osm:w1218029941/L9/U4');
   const outside = await readPose(page);
   const island = await visibleIslandMeshes(page);
   await card.getByRole('button', { name: 'View inside' }).click();

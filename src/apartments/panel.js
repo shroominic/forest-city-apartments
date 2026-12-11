@@ -1,3 +1,4 @@
+import { replaceContent } from './replace-content.js';
 import { rentalUnitLabel } from './unit-address.js';
 
 export function createPanel(actions) {
@@ -35,7 +36,7 @@ export function createPanel(actions) {
   close.setAttribute('aria-label', 'Close rental card');
   close.title = 'Close rental card';
   close.addEventListener('click', actions.closeInfo);
-  card.replaceChildren(buildingName, unitName, planDetails, source, buttons, close);
+  replaceContent(card, buildingName, unitName, planDetails, source, buttons, close);
 
   function hideInfo() {
     if (card.contains(document.activeElement)) {
@@ -46,8 +47,8 @@ export function createPanel(actions) {
     card.hidden = true;
   }
 
-  function showInside(active, moveFocus = true) {
-    inside.hidden = active || !selection?.interiorPlan;
+  function showInside(active, moveFocus = true, sourceUrl) {
+    inside.hidden = active || !selection?.hasInterior;
     source.hidden = !active;
     card.toggleAttribute('data-interior', active);
     const closeLabel = active ? 'Close interior' : 'Close rental card';
@@ -58,7 +59,7 @@ export function createPanel(actions) {
       planDetails.hidden = !plan;
       planDetails.textContent = plan ? `Typical plan · ${plan.bedrooms} bedrooms · approx. ${plan.areaM2} m²` : '';
       if (active) {
-        source.href = selection.interiorPlan.sourceUrl;
+        source.href = sourceUrl;
         source.textContent = 'Example ' + selection.building.publishedPlate.type + ' floor plan ↗';
       }
     }
@@ -66,7 +67,12 @@ export function createPanel(actions) {
     else if (!inside.hidden && document.activeElement === close) inside.focus({ preventScroll: true });
   }
 
-  function showUnit(building, unit, interiorPlan) {
+  function loadingInterior(loading) {
+    inside.disabled = loading;
+    inside.textContent = loading ? 'Loading interior…' : 'View inside';
+  }
+
+  function showUnit(building, unit, hasInterior) {
     if (!unit) {
       hideInfo();
       return;
@@ -74,12 +80,13 @@ export function createPanel(actions) {
     const villa = building.kind === 'villa';
     buildingName.textContent = building.label + (villa ? ' · Villa ' : ' · Block ') + building.block;
     unitName.textContent = rentalUnitLabel(unit, building);
-    selection = { building, unit, interiorPlan };
+    selection = { building, unit, hasInterior };
+    loadingInterior(false);
     showInside(false);
     card.dataset.unitId = unit.id;
     card.hidden = false;
   }
 
   hideInfo();
-  return { showUnit, hideInfo, showInside };
+  return { showUnit, hideInfo, showInside, loadingInterior };
 }

@@ -3,7 +3,7 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { interiorFloorTexture } from './interior-finishes.js';
 import { GROUND_Y } from '../geo.js';
 import { hAt } from '../terrain.js';
-import { unitsOnFloor } from './inventory.js';
+import { unitsOnFloor } from './building-record.js';
 import { clipBuildingBelow } from './clip-building.js';
 import { fitInterior } from './interior-fit.js';
 
@@ -276,3 +276,5 @@ export function createInterior({ scene, buildings, data }) {
   }
   return { open, close };
 }
+
+export { roomNameAt } from './interior-room.js';

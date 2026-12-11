@@ -11,16 +11,55 @@ export function createWaitlist() {
   const done = document.getElementById('waitlist-done');
   let selection = null;
 
+  const nativeModal = typeof dialog.showModal === 'function' && typeof dialog.close === 'function';
+  let overlay, returnFocus;
+  if (!nativeModal) {
+    overlay = document.createElement('div');
+    overlay.className = 'waitlist-overlay';
+    overlay.hidden = true;
+    dialog.before(overlay);
+    overlay.append(dialog);
+    dialog.setAttribute('role', 'dialog');
+    dialog.setAttribute('aria-modal', 'true');
+    // Older Safari does not trap focus or send a native cancel event.
+    dialog.addEventListener('keydown', event => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        event.stopPropagation();
+        close();
+      } else if (event.key === 'Tab') {
+        const active = [...dialog.querySelectorAll('button, input')].filter(
+          element => !element.disabled && element.getClientRects().length,
+        );
+        const first = active[0], last = active[active.length - 1];
+        if (event.shiftKey && document.activeElement === first) {
+          event.preventDefault();
+          last.focus();
+        } else if (!event.shiftKey && document.activeElement === last) {
+          event.preventDefault();
+          first.focus();
+        }
+      }
+    });
+  }
+  function closed() {
+    if (dialog.hasAttribute('open')) return;
+    selection = null;
+    form.reset();
+  }
   function close() {
-    dialog.close();
+    if (nativeModal) {
+      dialog.close();
+    } else {
+      dialog.removeAttribute('open');
+      overlay.hidden = true;
+      closed();
+      returnFocus?.focus();
+    }
   }
   done.addEventListener('click', close);
   document.getElementById('waitlist-close').addEventListener('click', close);
-  dialog.addEventListener('close', () => {
-    if (dialog.open) return;
-    selection = null;
-    form.reset();
-  });
+  dialog.addEventListener('close', closed);
 
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
@@ -35,23 +74,23 @@ export function createWaitlist() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email: email.value.trim(), unitId: sending.id }),
       });
-      if (selection !== sending || !dialog.open) return;
+      if (selection !== sending || !dialog.hasAttribute('open')) return;
       if (response.status === 429) {
         error.textContent = 'Please wait a minute and try again.';
         return;
       }
       if (!response.ok || (await response.json()).ok !== true) throw new Error('Waitlist request failed');
-      if (selection !== sending || !dialog.open) return;
+      if (selection !== sending || !dialog.hasAttribute('open')) return;
       form.hidden = true;
       form.reset();
       title.textContent = 'You’re on the list';
       done.hidden = false;
       done.focus();
     } catch {
-      if (selection === sending && dialog.open)
+      if (selection === sending && dialog.hasAttribute('open'))
         error.textContent = 'Couldn’t join the waitlist. Please try again.';
     } finally {
-      if (selection === sending && dialog.open) {
+      if (selection === sending && dialog.hasAttribute('open')) {
         submit.disabled = false;
         submit.textContent = 'Join waitlist';
       }
@@ -69,7 +108,14 @@ export function createWaitlist() {
     done.hidden = true;
     submit.disabled = false;
     submit.textContent = 'Join waitlist';
-    dialog.showModal();
+    if (nativeModal) {
+      dialog.showModal();
+    } else {
+      const active = document.activeElement;
+      returnFocus = active && active !== document.body ? active : document.querySelector('#info-card .rental-cta');
+      overlay.hidden = false;
+      dialog.setAttribute('open', '');
+    }
     email.focus();
   };
 }

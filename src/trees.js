@@ -104,9 +104,23 @@ export async function buildTrees(url = 'data/trees.bin', chunk = 700, clear = []
   const buf = await (await fetch(url)).arrayBuffer();
   let f = new Float32Array(buf);
   if (clear.length) {
-    const keep = [];
-    for (let i = 0; i < f.length; i += 4) if (!clear.some((r) => inRing(f[i], f[i + 1], r))) keep.push(f[i], f[i + 1], f[i + 2], f[i + 3]);
-    f = Float32Array.from(keep);
+    const gardens = clear.map(ring => {
+      const bounds = new THREE.Box2();
+      for (const [x, y] of ring) {
+        bounds.min.x = Math.min(bounds.min.x, x); bounds.max.x = Math.max(bounds.max.x, x);
+        bounds.min.y = Math.min(bounds.min.y, y); bounds.max.y = Math.max(bounds.max.y, y);
+      }
+      return { ring, bounds };
+    });
+    let count = 0;
+    for (let i = 0; i < f.length; i += 4) {
+      const x = f[i], y = f[i + 1];
+      if (gardens.some(({ bounds: { min, max }, ring }) => x >= min.x && x <= max.x &&
+        y >= min.y && y <= max.y && inRing(x, y, ring))) continue;
+      if (count !== i) f.copyWithin(count, i, i + 4);
+      count += 4;
+    }
+    f = f.subarray(0, count);
   }
   const n = f.length / 4;
   const group = new THREE.Group();
@@ -150,7 +164,9 @@ export async function buildTrees(url = 'data/trees.bin', chunk = 700, clear = []
     im.computeBoundingSphere();
     im.castShadow = TYPES[b.type].shadow;
     im.userData.treeType = b.type;
-    const low = new THREE.InstancedMesh(lows[b.type], lowMat, b.idx.length);
+    // Both tree levels use exactly the same transforms and tints.
+    const low = new THREE.InstancedMesh(lows[b.type], lowMat, 0);
+    low.count = im.count;
     low.instanceMatrix = im.instanceMatrix;
     low.instanceColor = im.instanceColor;
     low.boundingSphere = im.boundingSphere.clone();

@@ -34,6 +34,17 @@ npx playwright install chromium
 npm run test:e2e
 ```
 
+## Map performance
+
+The island draws when the camera, selection or scene changes. A stationary map can stay on screen without drawing more frames. The mobile profile uses smaller terrain and foliage files, a lower pixel budget and a single building mesh for the overview. Close views draw visible building groups. Apartment records load by development. Interior geometry and its floor plan load when a visitor chooses **View inside**. Devices without WebGL 2 open a 2D island map with apartment selection and the same rental waitlist.
+
+After changing the source island data, regenerate the ground textures and mobile models. The texture generator uses the Chromium installed for the browser tests.
+
+```sh
+node scripts/bake-ground.mjs
+node scripts/build-map-lod.mjs
+```
+
 ## Reproduce the apartment data
 
 The [block records](src/apartments/published-plates.json) give the brochure URL. Download that PDF, then run the four registration scripts against it. Each script checks the source edition. The registration scripts document how the printed stack numbers were read and fitted to each tower. The footprint generator checks the marker counts, containment and overlaps.
